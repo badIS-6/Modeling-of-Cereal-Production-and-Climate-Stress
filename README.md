@@ -70,11 +70,12 @@ This project demonstrates practical work across several technical and scientific
 
 
 ## Intellectual Property and Attribution
-**Authored by:** 
-- Badis Zammouri
-- Mohamed Chandoul
-**Supervised by:**
-- Dr. Olfa Charfi
+-**Authored by:** 
+  - Badis Zammouri
+  - Mohamed Chandoul
+-**Supervised by:**
+  - Dr. Olfa Charfi
+---
 **Manouba School of Engineering - 2026**
 
 ###### © Project authors. All rights reserved.
