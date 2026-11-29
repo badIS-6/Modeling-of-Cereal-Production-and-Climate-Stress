@@ -21,14 +21,14 @@ The main objectives are to:
 - Investigate model behaviour and the stability of estimated relationships across geographical units.
 - Establish a reproducible computational workflow for further research and development.
 
-## 4. Study Scope
+## 3. Study Scope
 <img width="523" height="659" alt="image" src="https://github.com/user-attachments/assets/ba5c6015-2aa8-4d44-a8f4-07818569619d" />
 
 Cereal cultivation, including durum-wheat, is an important part of the Tunisia's agricultural sector and is particularly concentrated in the northern and central regions.  
 The production records are from the National Observatory of Agriculture (ONAGRI) open dataset [1], where the target variable is production_1000_qt, representing total durum-wheat production in units of 1,000 quintals. One unit equals therefore equals 1,000 quintals or 100,000 kg (10⁵ kg). It represents total production, not yield per hectare. 
 The dataset covers all 24 governorates of Tunisia from 1980 to 2018, although not all regions are fully covered across all years. The analysis focuses on annual durum-wheat production at governorate level.
 
-## 5. Data Sources
+## 4. Data Sources
 
 | Data category | Source |
 |---|---|
@@ -38,7 +38,7 @@ The dataset covers all 24 governorates of Tunisia from 1980 to 2018, although no
 | Vegetation indicators | NASA MODIS/Terra |
 | Geospatial processing | Google Earth Engine and GIS tools |
 
-## 6. Technical Workflow
+## 5. Technical Workflow
 
 The project follows a structured analytical pipeline:
 
@@ -83,5 +83,5 @@ This project demonstrates practical work across several technical and scientific
 
 ###### This repository description does not grant permission to reproduce, redistribute, commercially exploit or present original project materials as another party's work.
 
-<img width="200" height="100" alt="image" src="https://github.com/user-attachments/assets/60a14520-db6c-4d06-9118-01574c83f6df" />
+<img width="200" height="150" alt="image" src="https://github.com/user-attachments/assets/60a14520-db6c-4d06-9118-01574c83f6df" />
 
