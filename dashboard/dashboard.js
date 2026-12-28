@@ -3,8 +3,7 @@
 
   const DATA_URL = "https://raw.githubusercontent.com/badIS-6/Modeling-of-Cereal-Production-and-Climate-Stress/main/model_table.csv";
 
-
-  const GEO_URL = "https://raw.githubusercontent.com/riatelab/tunisie/master/data/TN-gouvernorats.geojson";
+  const GEO_URL = "https://raw.githubusercontent.com/Alaa-Taieb/map-tunisia/main/dist/geojson/tunisia-governorates-medium.geojson";
 
   const $ = id => document.getElementById(id);
 
@@ -149,7 +148,8 @@
     return candidates.find(v => typeof v === "string" && v.trim()) || "";
   }
 
-
+  // Combine all polygons belonging to the same governorate into one GeoJSON feature.
+  // This prevents repeated governorate labels and inconsistent styling of multipart areas.
   function collectPolygonCoordinates(geometry, output) {
     if (!geometry) return;
     if (geometry.type === "Polygon") {
