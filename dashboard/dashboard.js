@@ -54,7 +54,7 @@
     vhi: "VHI combines vegetation and temperature condition indices; higher values indicate healthier vegetation."
   };
 
-
+  // Canonical names and aliases keep the CSV and GeoJSON naming conventions aligned.
   const aliases = new Map();
   function normalizeName(value) {
     return String(value || "")
@@ -149,8 +149,7 @@
     return candidates.find(v => typeof v === "string" && v.trim()) || "";
   }
 
-  // Combine all polygons belonging to the same governorate into one GeoJSON feature.
-  // This prevents repeated governorate labels and inconsistent styling of multipart areas.
+
   function collectPolygonCoordinates(geometry, output) {
     if (!geometry) return;
     if (geometry.type === "Polygon") {
@@ -189,7 +188,7 @@
     const result = [...groups.values()]
       .filter(feature => feature.geometry.coordinates.length)
       .map(feature => {
-
+        // Drop repeated polygon coordinate arrays if the source contains duplicate records.
         const seen = new Set();
         feature.geometry.coordinates = feature.geometry.coordinates.filter(polygon => {
           const signature = JSON.stringify(polygon);
@@ -372,8 +371,8 @@
         renderMap("tunisiaMap", mapMetric, selectedYear);
       });
 
-
-
+    // Exactly one label per grouped governorate. Use one centroid for the complete
+    // multipart geometry, rather than placing a label on every source polygon.
     if (!small && !forecast) {
       const labels = group.selectAll("text.gov-label")
         .data(entries.filter(entry => entry.feature.geometry.coordinates.length), d => normalizeName(d.name))
@@ -391,8 +390,8 @@
         })
         .text(entry => entry.name);
 
-
-
+      // Avoid a pile-up of labels in northern Tunisia: keep the larger-area label
+      // when two label bounding boxes overlap. All governorates remain clickable.
       const accepted = [];
       labels.each(function(entry) {
         const node = this;
@@ -625,7 +624,7 @@
     $("forecastTempBtn").addEventListener("click", () => setForecast("temperature"));
     $("forecastSoilBtn").addEventListener("click", () => setForecast("soil"));
 
-
+    // Double-click the main map to leave scenario mode and return to observed data.
     $("tunisiaMap").addEventListener("dblclick", restoreObservedView);
 
     window.addEventListener("resize", () => {
@@ -634,12 +633,34 @@
   }
 
   async function start() {
+    const status = $("dataStatus");
+    const loader = $("mapLoader");
     try {
-      const [csvText, boundaryData] = await Promise.all([
+      if (!window.d3) {
+        throw new Error("D3.js did not load. Check the CDN connection or browser network blocking.");
+      }
+      if (!window.Chart) {
+        throw new Error("Chart.js did not load. Check the CDN connection or browser network blocking.");
+      }
+
+      // Resolve each remote source separately so a failed request identifies its source.
+      const results = await Promise.allSettled([
         d3.text(DATA_URL),
         d3.json(GEO_URL)
       ]);
+      const failed = results
+        .map((result, index) => ({ result, label: index === 0 ? "CSV modelling table" : "GeoJSON governorate boundaries" }))
+        .filter(item => item.result.status === "rejected");
+      if (failed.length) {
+        const reason = failed.map(item => {
+          const error = item.result.reason;
+          return `${item.label}: ${error && error.message ? error.message : String(error)}`;
+        }).join(" | ");
+        throw new Error(reason);
+      }
 
+      const csvText = results[0].value;
+      const boundaryData = results[1].value;
       rows = parseCSV(csvText);
       governorates = groupGovernorateFeatures(boundaryData);
 
@@ -650,30 +671,31 @@
       const matched = [...mapNames].filter(name => dataNames.has(name)).length;
 
       if (!rows.length) throw new Error("The modelling table loaded but contains no observations.");
-      if (!governorates.length) throw new Error("No governorate boundaries were found.");
+      if (!governorates.length) throw new Error("No governorate polygons were found in the GeoJSON.");
 
       initSelects();
       bindControls();
 
-      $("dataStatus").textContent =
-        `DATA READY · ${rows.length} RECORDS · ${matched}/${governorates.length} MAP MATCHES`;
+      status.textContent = `DATA READY · ${rows.length} RECORDS · ${matched}/${governorates.length} MAP MATCHES`;
 
       updateProfile();
       updateChart();
       updateMaps();
-      $("mapLoader").style.display = "none";
+      loader.style.display = "none";
 
       if (matched < 15) {
         console.warn(
           "Only", matched, "governorates matched between CSV and GeoJSON.",
-          "Check property names in the boundary source and aliases in dashboard.js."
+          "CSV names:", [...dataNames], "Map names:", [...mapNames]
         );
       }
     } catch (error) {
       console.error("Dashboard initialization failed:", error);
-      $("dataStatus").textContent = "DATA LOAD ERROR";
-      $("mapLoader").textContent =
-        "Could not load the data or governorate boundaries. Check the public raw-file URLs and internet connection.";
+      if (status) status.textContent = `INITIALIZATION ERROR · ${error.message || error}`;
+      if (loader) {
+        loader.style.display = "flex";
+        loader.textContent = `Dashboard could not initialize: ${error.message || error}. Open the browser console for details.`;
+      }
     }
   }
 
