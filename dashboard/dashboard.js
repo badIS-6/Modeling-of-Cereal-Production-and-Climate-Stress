@@ -4,14 +4,16 @@
   const GEO_URL = "https://raw.githubusercontent.com/riatelab/tunisie/master/data/TN-gouvernorats.geojson";
   const $ = id => document.getElementById(id);
 
-  // Manual swap table: normalized GeoJSON name -> normalized target governorate key
+  // Manual swap table: normalized raw GeoJSON name -> normalized CSV governorate key.
+  // Note: TN-gouvernorats.geojson uses "Mannouba" (double n) and has repeated names across features.
   const GEO_NAME_MAP = new Map([
+    ["mannouba", "bizerte"],
     ["manouba", "bizerte"],
+    ["bizerte", "manouba"],
     ["ariana", "ariana"],
     ["beja", "beja"],
     ["benaarous", "benaarous"],
     ["benaous", "benaous"],
-    ["bizerte", "bizerte"],
     ["gabes", "gabes"],
     ["gafsa", "gafsa"],
     ["jendouba", "jendouba"],
@@ -31,6 +33,11 @@
     ["tozeur", "tozeur"],
     ["tunis", "tunis"],
     ["zaghouan", "zaghouan"]
+  ]);
+
+  // Optional per-feature-index override (0..features.length-1) for split polygons sharing the same name.
+  const FEATURE_INDEX_MAP = new Map([
+    // Example: [0, "tunis"]
   ]);
 
   const KEY_TO_LABEL = new Map([
@@ -81,29 +88,44 @@
     vci:"VCI expresses NDVI relative to the observed seasonal minimum and maximum; it is scaled from 0 to 1.",
     vhi:"VHI combines vegetation and temperature condition indices; higher values indicate healthier vegetation."
   };
-  let rows=[], geo=null, selectedGov="Béja", selectedYear=2000, mapMetric="production_1000_qt", chart=null, mapProjection=null, mapPath=null, forecastMode=null;
-  const rawNormalize = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/^le\s+/,"").replace(/[^a-z0-9]/g,"");
-  const mapGeoKey = s => {
-    const key = rawNormalize(s);
+  let rows=[], geo=null, selectedGov="Béja", selectedYear=2000, mapMetric="production_1000_qt", chart=null, forecastMode=null;
+
+  const rawNormalize = s => String(s||"")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .toLowerCase()
+    .replace(/^le\s+/,"")
+    .replace(/[^a-z0-9]/g,"");
+
+  const featureRawName = f => f?.properties?.gouv_fr || f?.properties?.name || f?.properties?.shapeName || "";
+
+  const mapFeatureKey = (f, idx = -1) => {
+    if (idx >= 0 && FEATURE_INDEX_MAP.has(idx)) return FEATURE_INDEX_MAP.get(idx);
+    const key = rawNormalize(featureRawName(f));
     return GEO_NAME_MAP.get(key) || key;
   };
+
   const parseCSV = text => d3.csvParse(text, d => {
     const row={...d};
-    ["harvest_year","production_1000_qt","rain_oct_nov_mm","rain_jan_mar_mm","temp_dec_c","sm_oct_nov","ndvi_mean","vci","vhi"].forEach(k=>row[k]=d[k]===""?null:+d[k]);
+    ["harvest_year","production_1000_qt","rain_oct_nov_mm","rain_jan_mar_mm","temp_dec_c","sm_oct_nov","ndvi_mean","vci","vhi"]
+      .forEach(k=>row[k]=d[k]===""?null:+d[k]);
     row._key=rawNormalize(row.governorate);
     return row;
   });
+
   const govDataByKey = (key, year) => rows.find(r=>r._key===key&&r.harvest_year===+year);
   const govData = (gov, year) => govDataByKey(rawNormalize(gov), year);
   const allGovs = () => [...new Set(rows.map(r=>r.governorate))].sort((a,b)=>a.localeCompare(b));
   const val = (r,k) => r && Number.isFinite(r[k]) ? r[k] : null;
   const fmt = (n,d=1) => n===null||n===undefined||!Number.isFinite(+n)?"—":Number(n).toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+
   const northGovs = new Set(["Béja","Jendouba","Le Kef","Siliana","Zaghouan","Manouba","Nabeul","Tunis"].map(rawNormalize));
   const scenarioGovs = new Set(["Béja","Jendouba","Le Kef","Siliana","Zaghouan","Manouba","Nabeul","Tunis","Kairouan","Kasserine","Sidi Bouzid","Sousse","Gafsa","Gabès","Medenine"].map(rawNormalize));
-  const featureRawName = f => f?.properties?.gouv_fr || f?.properties?.name || "";
-  const isNorth = f => northGovs.has(mapGeoKey(featureRawName(f)));
-  const inScenario = f => scenarioGovs.has(mapGeoKey(featureRawName(f)));
-  const regionName = f => !inScenario(f)?"NOT IN REGIONAL MODEL":(isNorth(f)?"NORTH":"CENTER / SOUTH");
+
+  const isNorth = (f, idx) => northGovs.has(mapFeatureKey(f, idx));
+  const inScenario = (f, idx) => scenarioGovs.has(mapFeatureKey(f, idx));
+  const regionName = (f, idx) => !inScenario(f, idx)?"NOT IN REGIONAL MODEL":(isNorth(f, idx)?"NORTH":"CENTER / SOUTH");
+
   const colorScale = (key, subset) => {
     const vals=subset.map(d=>d.value).filter(v=>v!==null&&Number.isFinite(v));
     const extent=d3.extent(vals);
@@ -123,6 +145,7 @@
     const mid = extent[0] !== undefined && extent[1] !== undefined ? (extent[0] + extent[1]) / 2 : 1;
     return d3.scaleLinear().domain([min,mid,max]).range([colors[0],colors[2],colors[3]]).clamp(true);
   };
+
   function initSelects(){
     const years=[...new Set(rows.map(r=>r.harvest_year))].sort((a,b)=>a-b);
     ["yearSelect","heatYear"].forEach(id=>{
@@ -132,6 +155,7 @@
     $("govSelect").innerHTML=allGovs().map(g=>`<option value="${g}">${g}</option>`).join("");
     $("govSelect").value=selectedGov;
   }
+
   function drawMap(svgId,key,year,small=false,forecast=null){
     if(!geo)return;
     const svg=d3.select("#"+svgId), node=svg.node();
@@ -139,21 +163,25 @@
     svg.attr("viewBox",`0 0 ${width} ${height}`).selectAll("*").remove();
     const projection=d3.geoMercator().fitSize([width-24,height-20],geo);
     const path=d3.geoPath(projection);
-    const subset=geo.features.map(f=>{
+
+    const subset=geo.features.map((f, idx)=>{
       const rawName=featureRawName(f);
-      const mappedKey=mapGeoKey(rawName);
+      const mappedKey=mapFeatureKey(f, idx);
       const name=KEY_TO_LABEL.get(mappedKey) || rawName;
       const row=govDataByKey(mappedKey,year);
-      return {feature:f,rawName,mappedKey,name,row,value:val(row,key)};
+      const area=Math.abs(d3.geoArea(f));
+      return {feature:f,idx,rawName,mappedKey,name,row,area,value:val(row,key)};
     });
+
     const scale=colorScale(key,subset);
     const all=svg.append("g");
+
     all.selectAll("path").data(subset).join("path")
       .attr("class",d=>"gov-shape"+(!small&&d.mappedKey===rawNormalize(selectedGov)?" selected":""))
       .attr("d",d=>path(d.feature))
       .attr("fill",d=>{
-        if(forecast==="temperature") return !inScenario(d.feature)?"#e8d8ce":(isNorth(d.feature)?"#a65e52":"#c7a18e");
-        if(forecast==="soil") return !inScenario(d.feature)?"#e8d8ce":"#a65e52";
+        if(forecast==="temperature") return !inScenario(d.feature,d.idx)?"#e8d8ce":(isNorth(d.feature,d.idx)?"#a65e52":"#c7a18e");
+        if(forecast==="soil") return !inScenario(d.feature,d.idx)?"#e8d8ce":"#a65e52";
         return d.value===null?"#deded1":scale(d.value);
       })
       .on("mousemove",(event,d)=>{
@@ -162,7 +190,11 @@
         tip.style.display="block";
         tip.style.left=Math.min(event.clientX-box.left+12,box.width-225)+"px";
         tip.style.top=Math.max(8,event.clientY-box.top-15)+"px";
-        let message=forecast ? (!inScenario(d.feature)?"Outside the 15-governorate regional inference sample.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No matching observation in the modelling table.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
+        const message=forecast
+          ? (!inScenario(d.feature,d.idx)?"Outside the 15-governorate regional inference sample."
+            :forecast==="temperature"?(isNorth(d.feature,d.idx)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North.")
+            :"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.")
+          : d.value===null?"No matching observation in the modelling table.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
         tip.innerHTML=`<strong>${d.name}</strong>${message}`;
       })
       .on("mouseleave",()=>{$("mapTooltip").style.display="none";})
@@ -171,10 +203,24 @@
         const found=rows.find(r=>r._key===d.mappedKey);
         if(found){selectedGov=found.governorate;$("govSelect").value=selectedGov;updateProfile();updateChart();drawMap("tunisiaMap",mapMetric,selectedYear);}
       });
+
     if(!small&&!forecast){
-      all.selectAll("text").data(subset.filter(d=>d.feature.properties.gouv_fr)).join("text")
-        .attr("class","gov-label").attr("transform",d=>`translate(${path.centroid(d.feature)})`).text(d=>d.name);
+      // Pick only the largest polygon per mappedKey so split polygons don't duplicate labels.
+      const primaryByKey = new Map();
+      for (const item of subset) {
+        if (!item.name) continue;
+        const prev = primaryByKey.get(item.mappedKey);
+        if (!prev || item.area > prev.area) primaryByKey.set(item.mappedKey, item);
+      }
+      all.selectAll("text").data([...primaryByKey.values()]).join("text")
+        .attr("class","gov-label")
+        .attr("transform",d=>{
+          const c = path.centroid(d.feature);
+          return Number.isFinite(c[0]) && Number.isFinite(c[1]) ? `translate(${c[0]},${c[1]})` : "translate(-100,-100)";
+        })
+        .text(d=>d.name);
     }
+
     if(!small){
       $("mapLoader").style.display="none";
       $("mapTitle").textContent=forecast==="temperature"?"Forecast · Warmer December":forecast==="soil"?"Forecast · Lower soil moisture":fields[key].label;
@@ -186,11 +232,13 @@
       document.querySelector(".legend-gradient").style.background=grad;
     }
   }
+
   function updateProfile(){
     const r=govData(selectedGov,selectedYear);
     $("profileName").textContent=selectedGov;
-    const feature=geo?.features.find(f=>mapGeoKey(featureRawName(f))===rawNormalize(selectedGov));
-    $("profileRegion").textContent=(feature?regionName(feature):"REGION")+" · TUNISIA";
+    const idx = geo?.features.findIndex(f=>mapFeatureKey(f)===rawNormalize(selectedGov)) ?? -1;
+    const feature = idx >= 0 ? geo.features[idx] : null;
+    $("profileRegion").textContent=(feature?regionName(feature, idx):"REGION")+" · TUNISIA";
     $("mainMetricLabel").textContent=fields.production_1000_qt.short;
     $("mainMetricValue").textContent=fmt(val(r,"production_1000_qt"),1);
     $("mainMetricUnit").textContent="1,000 quintals";
@@ -207,6 +255,7 @@
     const note=r?`${selectedGov} recorded ${fmt(r.production_1000_qt,1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(r.temp_dec_c,1)}°C, while autumn soil moisture averaged ${fmt(r.sm_oct_nov,3)}. These are governorate-level seasonal indicators, not causal explanations of the harvest.`:"No matching governorate-year observation is available in the modelling dataset.";
     $("insightText").textContent=note;
   }
+
   function updateChart(){
     const key=$("chartMetric").value, meta=fields[key];
     const series=rows.filter(r=>r._key===rawNormalize(selectedGov)).sort((a,b)=>a.harvest_year-b.harvest_year);
@@ -217,12 +266,14 @@
     if(chart)chart.destroy();
     chart=new Chart(ctx,{type:"line",data:{labels:series.map(r=>r.harvest_year),datasets:[{data:series.map(r=>val(r,key)),borderColor:"#986e65",backgroundColor:"rgba(169,119,108,.13)",fill:true,tension:.28,pointRadius:2.8,pointHoverRadius:5,pointBackgroundColor:"#986e65",borderWidth:2,spanGaps:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:"#172720",padding:11,titleFont:{family:"DM Mono"},bodyFont:{family:"DM Sans"},callbacks:{label:c=>`${fmt(c.parsed.y,meta.digits)} ${meta.unit}`}}},scales:{x:{grid:{display:false},ticks:{color:"#89948a",font:{family:"DM Mono",size:9},maxTicksLimit:8}},y:{grid:{color:"#e9e8df"},ticks:{color:"#89948a",font:{family:"DM Mono",size:9},maxTicksLimit:5}}}}});
   }
+
   function updateMaps(){
     if(forecastMode){drawMap("tunisiaMap",mapMetric,selectedYear,false,forecastMode);return;}
     drawMap("tunisiaMap",mapMetric,selectedYear,false,null);
     drawMap("tempHeatMap","temp_dec_c",+$("heatYear").value,true);
     drawMap("soilHeatMap","sm_oct_nov",+$("heatYear").value,true);
   }
+
   function setForecast(mode){
     forecastMode=mode;
     $("mapMetric").value=mode==="temperature"?"temp_dec_c":"sm_oct_nov";
@@ -231,7 +282,7 @@
     $("insightText").textContent=mode==="temperature"
       ?"Scenario: +1°C in December. All three models estimate a negative production response. Two models identify a more negative response in the North than in the Center/South. Red marks the North in this regional pattern; it is not a forecast of actual future temperatures."
       :"Scenario: autumn soil moisture reduced by 0.5 standard deviations. All three models estimate a negative overall production response. The evidence does not establish a consistent North versus Center/South difference, so the map uses one uniform scenario colour.";
-    $("mainMetricLabel").textContent=mode==="temperature"?"SCENARIO":"SCENARIO";
+    $("mainMetricLabel").textContent="SCENARIO";
     $("mainMetricValue").textContent=mode==="temperature"?"+1°C":"−0.5 SD";
     $("mainMetricUnit").textContent=mode==="temperature"?"December temperature change":"Autumn soil moisture change";
     $("profileName").textContent="Tunisia · scenario";
@@ -249,10 +300,12 @@
     chart=new Chart(ctx,{type:"bar",data:{labels:["GAM","Quantile regression","Mixed Effects"],datasets:[{data:vals,backgroundColor:["#b76b58","#c9a38f","#8d625a"],borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.parsed.y.toFixed(2)}% mean production change`}}},scales:{x:{grid:{display:false},ticks:{color:"#89948a"}},y:{grid:{color:"#e9e8df"},ticks:{color:"#89948a",callback:v=>v+"%"}}}}});
     document.querySelector(".map-panel").scrollIntoView({behavior:"smooth",block:"start"});
   }
+
   async function start(){
     try{
       const [csv, boundaries]=await Promise.all([d3.text(DATA_URL),d3.json(GEO_URL)]);
       rows=parseCSV(csv);geo=boundaries;
+      window.__tnGeoNames = (geo.features || []).map((f, i) => ({ i, raw: featureRawName(f) }));
       initSelects();
       $("dataStatus").textContent=`DATA READY · ${rows.length} RECORDS`;
       updateProfile();updateChart();updateMaps();
