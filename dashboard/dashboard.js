@@ -13,7 +13,7 @@
     vci:{label:"VCI",unit:"index",short:"VEGETATION CONDITION INDEX",digits:3,description:"VCI normalizes seasonal NDVI against its historical minimum and maximum. Values closer to 1 indicate better relative vegetation condition."},
     vhi:{label:"VHI",unit:"index",short:"VEGETATION HEALTH INDEX",digits:3,description:"VHI combines VCI and temperature-condition information. Higher values indicate better vegetation health in this index."}
   };
-  const metricNotes = {
+  const metrics = {
     production_1000_qt:"Production is reported in 1,000 quintals; it is total production, not yield per hectare.",
     temp_dec_c:"December mean temperature (°C), derived from ERA5-Land daily air temperature.",
     sm_oct_nov:"October–November mean volumetric soil water in the upper soil layer.",
@@ -93,7 +93,7 @@
         tip.style.display="block";
         tip.style.left=Math.min(event.clientX-box.left+12,box.width-225)+"px";
         tip.style.top=Math.max(8,event.clientY-box.top-15)+"px";
-        let message=forecast ? (!inScenario(d.feature)?"Outside the 15-governorate regional inference sample.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No matching observation in the modelling table.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
+        let message=forecast ? (!inScenario(d.feature)?"Outside the 15-governorate regional inference sample.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No observation.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
         tip.innerHTML=`<strong>${d.name}</strong>${message}`;
       })
       .on("mouseleave",()=>{$("mapTooltip").style.display="none";})
@@ -135,14 +135,14 @@
     $("meterNdvi").style.width=Math.max(0,Math.min(100,(val(r,"ndvi_mean")||0)*100))+"%";
     $("meterVci").style.width=Math.max(0,Math.min(100,(val(r,"vci")||0)*100))+"%";
     $("meterVhi").style.width=Math.max(0,Math.min(100,(val(r,"vhi")||0)*100))+"%";
-    const note=r?`${selectedGov} recorded ${fmt(r.production_1000_qt,1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(r.temp_dec_c,1)}°C, while autumn soil moisture averaged ${fmt(r.sm_oct_nov,3)}. These are governorate-level seasonal indicators, not causal explanations of the harvest.`:"No matching governorate-year observation is available in the modelling dataset.";
-    $("insightText").textContent=note;
+    const =r?`${selectedGov} recorded ${fmt(r.production_1000_qt,1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(r.temp_dec_c,1)}°C, while autumn soil moisture averaged ${fmt(r.sm_oct_nov,3)}.`:"No observation.";
+    $("insightText").textContent=;
   }
   function updateChart(){
     const key=$("chartMetric").value, meta=fields[key];
     const series=rows.filter(r=>r._key===normalize(selectedGov)).sort((a,b)=>a.harvest_year-b.harvest_year);
     $("chartTitle").textContent=meta.label+" through time";
-    $("chartNote").textContent=metricNotes[key];
+    $("chart").textContent=metrics[key];
     $("chartUnit").textContent=meta.unit.toUpperCase();
     const ctx=$("historyChart").getContext("2d");
     if(chart)chart.destroy();
@@ -173,7 +173,7 @@
     $("vegNdvi").textContent="—";$("vegVci").textContent="—";$("vegVhi").textContent="—";
     $("meterNdvi").style.width="0";$("meterVci").style.width="0";$("meterVhi").style.width="0";
     $("chartTitle").textContent="Scenario summary";
-    $("chartNote").textContent=mode==="temperature"?"North has a stronger negative production response in two of three model contrasts.":"All three models estimate a negative overall production response; regional heterogeneity is not consistently supported.";
+    $("chart").textContent=mode==="temperature"?"North has a stronger negative production response in two of three model contrasts.":"All three models estimate a negative overall production response; regional heterogeneity is not consistently supported.";
     if(chart)chart.destroy();
     const ctx=$("historyChart").getContext("2d");
     const vals=mode==="temperature"?[-4.47,-1.36,-1.23]:[-.38,-3.50,-3.69];
