@@ -91,6 +91,32 @@
   const inScenario = f => scenarioGovs.has(normalize(featureName(f)));
   const regionName = f => (!inScenario(f) ? "NOT IN REGIONAL MODEL" : (isNorth(f) ? "NORTH" : "CENTER / SOUTH"));
 
+  const sanitizeGeo = rawGeo => {
+    const features = (rawGeo?.features || []).filter(f => {
+      if (!f || !f.geometry || !Array.isArray(f.geometry.coordinates)) return false;
+      try {
+        const b = d3.geoBounds(f);
+        const lonSpan = b[1][0] - b[0][0];
+        const latSpan = b[1][1] - b[0][1];
+        return (
+          Number.isFinite(lonSpan) &&
+          Number.isFinite(latSpan) &&
+          lonSpan > 0 &&
+          latSpan > 0 &&
+          lonSpan < 25 &&
+          latSpan < 25 &&
+          b[0][0] >= -180 &&
+          b[1][0] <= 180 &&
+          b[0][1] >= -90 &&
+          b[1][1] <= 90
+        );
+      } catch {
+        return false;
+      }
+    });
+    return { type: "FeatureCollection", features };
+  };
+
   const colorScale = (key, subset) => {
     const vals = subset.map(d => d.value).filter(v => v !== null && Number.isFinite(v));
     const extent = d3.extent(vals);
@@ -138,14 +164,31 @@
     const svg = d3.select("#" + svgId);
     const node = svg.node();
     if (!node) return;
-    const width = node.clientWidth || 600;
-    const height = node.clientHeight || 400;
+    const parentBox = node.parentElement ? node.parentElement.getBoundingClientRect() : null;
+    const width = Math.max(200, node.clientWidth || parentBox?.width || 600);
+    const height = Math.max(160, node.clientHeight || parentBox?.height || 400);
     svg.attr("viewBox", `0 0 ${width} ${height}`).selectAll("*").remove();
 
-    const projection = d3.geoMercator().fitSize([width - 24, height - 20], geo);
-    const path = d3.geoPath(projection);
+    const cleanGeo = sanitizeGeo(geo);
+    const features = cleanGeo.features.length ? cleanGeo.features : (geo.features || []);
+    const geoForFit = { type: "FeatureCollection", features };
 
-    const subset = geo.features.map(f => {
+    let projection = d3.geoMercator().fitSize([width - 24, height - 20], geoForFit);
+    let path = d3.geoPath(projection);
+
+    // Fallback if a winding/bounds quirk still produces non-finite/collapsed projection
+    const testBounds = path.bounds(geoForFit);
+    const spanX = testBounds[1][0] - testBounds[0][0];
+    const spanY = testBounds[1][1] - testBounds[0][1];
+    if (!Number.isFinite(spanX) || !Number.isFinite(spanY) || spanX < 10 || spanY < 10) {
+      projection = d3.geoMercator()
+        .center([9.6, 33.8])
+        .scale(Math.min(width, height) * 4.2)
+        .translate([width / 2, height / 2]);
+      path = d3.geoPath(projection);
+    }
+
+    const subset = features.map(f => {
       const name = featureName(f);
       const row = govData(name, year);
       return { feature: f, name, row, value: val(row, key) };
@@ -158,7 +201,7 @@
       .data(subset)
       .join("path")
       .attr("class", d => "gov-shape" + (!small && normalize(d.name) === normalize(selectedGov) ? " selected" : ""))
-      .attr("d", d => path(d.feature))
+      .attr("d", d => path(d.feature) || "")
       .attr("fill", d => {
         if (forecast === "temperature") return !inScenario(d.feature) ? "#e8d8ce" : (isNorth(d.feature) ? "#a65e52" : "#c7a18e");
         if (forecast === "soil") return !inScenario(d.feature) ? "#e8d8ce" : "#a65e52";
@@ -424,7 +467,8 @@
       console.error("Load error:", err);
       if ($("dataStatus")) $("dataStatus").textContent = "DATA LOAD ERROR";
       if ($("mapLoader")) {
-        $("mapLoader").textContent = `Could not load data (${err.message || err}). Check ./geoBoundaries-TUN-ADM1_simplified.geojson and your connection.`;
+        $("mapLoader").style.display = "grid";
+        $("mapLoader").textContent = `Could not load data (${err.message || err}). Check ${GEO_URL} and your connection.`;
       }
     }
   }
