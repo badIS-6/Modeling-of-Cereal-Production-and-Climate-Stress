@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f3e8e3">
+  <title>Durum Wheat | Climate & Production Atlas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="dashboard/dashboard.css">
+  <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="topbar">
+    <a class="brand" href="#top"><span class="brand-mark">T.</span><span>FIELDNOTES <i>/ TUNISIA</i></span></a>
+    <nav><a href="#atlas">Atlas</a><a href="#models">Models</a><a href="#method">Study</a><a href="#contributors">Team</a></nav>
+    <div class="top-meta"><span class="live-dot"></span> RESEARCH DASHBOARD <span class="top-year">2000-2018</span></div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="institution-logos" aria-label="Institutional affiliations">
+          <img src="dashboard/mse.png" alt="Manouba School of Engineering logo">
+          <span class="logo-divider"></span>
+          <img src="dashboard/sdgt.png" alt="Smart SDG Tunisia logo">
+        </div>
+        <div class="eyebrow"><span>AGRICULTURE × CLIMATE</span><span class="eyebrow-line"></span><span>01 / TUNISIA</span></div>
+        <h1>Modeling of <em>Cereal <br></em>Production:</h1>
+        <p class="hero-lede">Predicting durum wheat production under <strong>climate stress</strong> in Tunisia</p>
+
+      </div>
+      <div class="hero-art" aria-label="Tunisian cereal-growing landscape">
+      
+        <div class="art-coordinate coord-a">36°48′N<br>10°11′E</div>
+        <div class="art-coordinate coord-b">DURUM<br>WHEAT / 01</div>
+        <div class="art-cross cross-a">+</div><div class="art-cross cross-b">+</div>
+      </div>
+    </section>
+
+    <section class="atlas-section section-wrap" id="atlas">
+      <div class="section-heading">
+        <div><div class="eyebrow"><span>01 - SPATIAL EXPLORER</span></div><h2>The national <em>picture.</em></h2></div>
+      </div>
+
+      <div class="control-bar">
+        <label class="control"><span>HARVEST YEAR</span><select id="yearSelect" aria-label="Harvest year"></select></label>
+        <label class="control"><span>MAP LAYER</span><select id="mapMetric">
+          <option value="production_1000_qt">Production</option>
+          <option value="temp_dec_c">Winter temperature, December</option>
+          <option value="sm_oct_nov">Autumn soil moisture</option>
+          <option value="rain_oct_nov_mm">Rainfall, Oct–Nov</option>
+          <option value="rain_jan_mar_mm">Rainfall, Jan–Mar</option>
+          <option value="ndvi_mean">NDVI</option><option value="vci">VCI</option><option value="vhi">VHI</option>
+        </select></label>
+        <label class="control"><span>GOVERNORATE</span><select id="govSelect" aria-label="Governorate"></select></label>
+        <div class="control-note"><span class="live-dot"></span><span id="dataStatus">LOADING RESEARCH DATA</span></div>
+      </div>
+
+      <div class="atlas-grid">
+        <article class="panel map-panel">
+          <div class="panel-head"><div><span class="panel-kicker">GOVERNORATE MAP</span><h3 id="mapTitle">Durum-wheat production</h3></div><span class="panel-index">MAP / 01</span></div>
+          <div class="map-meta"><span id="mapSubtitle">Harvest year, 2000</span><span class="region-key"><i class="key-north"></i> NORTH <i class="key-south"></i> CENTER / SOUTH</span></div>
+          <div class="map-stage"><svg id="tunisiaMap" role="img" aria-label="Interactive map of Tunisia governorates"></svg><div class="map-tooltip" id="mapTooltip"></div><div class="map-loader" id="mapLoader">Loading governorate boundaries…</div></div>
+          <div class="map-legend"><span id="legendLow">LOW</span><div class="legend-gradient"></div><span id="legendHigh">HIGH</span><span class="legend-unit" id="legendUnit"></span></div>
+          <div class="map-foot"><span>BOUNDARIES: GOVERNORATE LEVEL</span><span>SELECT A SHAPE TO INSPECT</span></div>
+        </article>
+
+        <aside class="panel detail-panel">
+          <div class="panel-head"><div><span class="panel-kicker">GOVERNORATE PROFILE</span><h3 id="profileName">Béja</h3></div><span class="panel-index">DATA / 02</span></div>
+          <div class="profile-region" id="profileRegion">NORTH, TUNISIA</div>
+          <div class="production-readout"><span id="mainMetricLabel">TOTAL PRODUCTION</span><strong id="mainMetricValue">-</strong><small id="mainMetricUnit">1,000 quintals</small></div>
+          <div class="stat-grid">
+            <div class="stat"><span>DEC TEMP.</span><strong id="statTemp">-</strong><small>°C, winter</small></div>
+            <div class="stat"><span>AUTUMN SOIL</span><strong id="statSoil">-</strong><small>volumetric fraction</small></div>
+            <div class="stat"><span>RAINFALL</span><strong id="statRain">-</strong><small>Oct–Nov, mm</small></div>
+            <div class="stat"><span>VEGETATION</span><strong id="statVhi">-</strong><small>VHI index</small></div>
+          </div>
+          <div class="insight-card"><span class="insight-label">FIELD NOTE <span>↗</span></span><p id="insightText">Choose a governorate to inspect its environmental profile.</p></div>
+        </aside>
+      </div>
+
+      <div class="chart-grid">
+        <article class="panel chart-panel">
+          <div class="panel-head chart-head"><div><span class="panel-kicker">TEMPORAL SERIES</span><h3 id="chartTitle">Production through time</h3></div>
+            <label class="mini-control"><span>VARIABLE</span><select id="chartMetric">
+              <option value="production_1000_qt">Production</option><option value="temp_dec_c">December temperature</option>
+              <option value="sm_oct_nov">Autumn soil moisture</option><option value="rain_oct_nov_mm">Rainfall, Oct–Nov</option>
+              <option value="rain_jan_mar_mm">Rainfall, Jan–Mar</option><option value="ndvi_mean">NDVI</option>
+              <option value="vci">VCI</option><option value="vhi">VHI</option>
+            </select></label>
+          </div>
+          <div class="chart-note" id="chartNote">Production is reported in 1,000 quintals; it is total production, not yield per hectare.</div>
+          <div class="chart-canvas"><canvas id="historyChart"></canvas></div>
+          <div class="chart-foot"><span id="chartRange">2000-2018</span><span id="chartUnit">1,000 QUINTALS</span></div>
+        </article>
+        <article class="panel climate-panel">
+          <div class="panel-head"><div><span class="panel-kicker">VEGETATION CONDITION</span><h3>Seasonal signals</h3></div><span class="panel-index">MODIS / 03</span></div>
+          <div class="veg-row"><div><span>NDVI</span><small>Vegetation greenness</small></div><strong id="vegNdvi">-</strong><div class="meter"><i id="meterNdvi"></i></div></div>
+          <div class="veg-row"><div><span>VCI</span><small>Relative vegetation condition</small></div><strong id="vegVci">-</strong><div class="meter"><i id="meterVci"></i></div></div>
+          <div class="veg-row"><div><span>VHI</span><small>Vegetation health index</small></div><strong id="vegVhi">-</strong><div class="meter"><i id="meterVhi"></i></div></div>
+          <div class="climate-note"><span class="note-mark">i</span><p>NDVI, VCI and VHI are seasonal governorate averages. Higher VCI and VHI values indicate better vegetation conditions within their normalized index range.</p></div>
+        </article>
+      </div>
+
+      <div class="heat-section">
+        <div class="heat-heading"><div><span class="panel-kicker">COUNTRY-WIDE CLIMATE HEATMAPS</span><h3>One year. <em>Two pressures.</em></h3></div>
+          <label class="control heat-year"><span>YEAR</span><select id="heatYear"></select></label></div>
+        <div class="heat-grid">
+          <article class="panel heat-panel"><div class="panel-head"><div><span class="panel-kicker">DECEMBER MEAN</span><h3>Winter temperature</h3></div><span class="heat-unit">°C</span></div><svg id="tempHeatMap" class="mini-map" role="img" aria-label="Winter temperature map"></svg><div class="heat-scale"><span>COOLER</span><div class="scale-temp"></div><span>WARMER</span></div></article>
+          <article class="panel heat-panel"><div class="panel-head"><div><span class="panel-kicker">OCTOBER–NOVEMBER MEAN</span><h3>Soil moisture</h3></div><span class="heat-unit">m³/m³</span></div><svg id="soilHeatMap" class="mini-map" role="img" aria-label="Soil moisture map"></svg><div class="heat-scale"><span>DRIER</span><div class="scale-soil"></div><span>WETTER</span></div></article>
+        </div>
+        <p class="heat-caption">Governorate-level averages from ERA5-Land. Select a year to update both spatial surfaces.</p>
+      </div>
+    </section>
+
+    <section class="models-section" id="models">
+      <div class="section-wrap">
+        <div class="section-heading">
+          <div><div class="eyebrow"><span>02 - MODEL PERFORMANCE</span></div><h2>Finding the <em>signal.</em></h2></div>
+          <p>Three candidate approaches were evaluated against the same chronological test observations from 2013 to 2018.</p>
+        </div>
+        <div class="model-intro"><span class="big-number">03</span><p><strong>Models ranked by out-of-sample fit.</strong><br>Ranking uses the mean rank across R², RMSE and MAE. Higher R² and lower error values indicate stronger predictive performance.</p><span class="model-sample">N = 89<br>TEST OBSERVATIONS</span></div>
+        <div class="model-table-wrap">
+          <div class="model-table-head"><span>RANK / MODEL</span><span>R²</span><span>RMSE</span><span>MAE</span><span>TEST PERIOD</span></div>
+          <div class="model-row best"><div class="model-name"><b>01</b><span><strong>Mixed Effects</strong><small>Governorate-conditional model</small></span><i>BEST FIT</i></div><strong>0.8561</strong><span>247.01</span><span>164.51</span><span>2013-18</span></div>
+          <div class="model-row"><div class="model-name"><b>02</b><span><strong>Quantile Regression</strong><small>Median conditional quantile</small></span></div><strong>0.7629</strong><span>317.11</span><span>203.06</span><span>2013-18</span></div>
+          <div class="model-row"><div class="model-name"><b>03</b><span><strong>Generalized Additive Model</strong><small>Nonlinear smooth effects</small></span></div><strong>0.7050</strong><span>353.71</span><span>278.46</span><span>2013-18</span></div>
+        </div>
+        <div class="model-footnote">R² = test-set coefficient of determination, RMSE and MAE in 1,000 quintals, Unclipped predictions, Common test observations.</div>
+
+        <div class="simulation-block" id="method">
+          <div class="simulation-copy"><div class="eyebrow"><span>03 - CLIMATE SCENARIOS</span></div><h2>Stress-test<br><em>the harvest.</em></h2><p>Each fitted model was evaluated under controlled changes to December temperature and autumn soil moisture. The values below summarize changes in predicted production, not observed losses or weather forecasts.</p></div>
+          <div class="scenario-cards">
+            <div class="scenario-card"><span>SCENARIO A / +1°C</span><strong>Warmer December</strong><div class="scenario-values"><b>−1.23% to −4.47%</b><small>Mean production change across model estimates</small></div><p>All three models estimate a negative overall production response. The temperature effect is more negative in the North in the regional comparison.</p></div>
+            <div class="scenario-card"><span>SCENARIO B / −0.5 SD</span><strong>Lower autumn soil moisture</strong><div class="scenario-values"><b>−0.38% to −3.69%</b><small>Mean production change across model estimates</small></div><p>All three models estimate a negative overall response. Regional heterogeneity was not consistently supported across models.</p></div>
+          </div>
+        </div>
+        <div class="forecast-cta"><div><span class="panel-kicker">EXPLORE THE SCENARIO PATTERNS</span><strong>Return to the map with the modelled stress signal.</strong></div><div class="forecast-actions"><button id="forecastTempBtn">Forecast winter temperature <span>↗</span></button><button id="forecastSoilBtn" class="secondary">Forecast soil moisture <span>↗</span></button></div></div>
+      </div>
+    </section>
+
+    <section class="method-strip section-wrap">
+      <div><span class="panel-kicker">DATA & METHODS</span><h3>Built from <em>observations.</em></h3></div>
+      <div class="method-item"><b>01</b><span><strong>Production</strong><small>ONAGRI, Agridata</small></span></div>
+      <div class="method-item"><b>02</b><span><strong>Climate</strong><small>ECMWF, ERA5-Land</small></span></div>
+      <div class="method-item"><b>03</b><span><strong>Vegetation</strong><small>NASA, MODIS Terra</small></span></div>
+      <div class="method-item"><b>04</b><span><strong>Geospatial</strong><small>GEE, Governorate averages</small></span></div>
+    </section>
+  </main>
+  <section class="contributors-section section-wrap" id="contributors">
+    <div class="contributors-heading"><div><div class="eyebrow"><span>03 - PROJECT CONTRIBUTORS</span></div><h2>Research <em>team.</em></h2></div><span class="contributors-note">MODELING OF CEREAL PRODUCTION, TUNISIA</span></div>
+    <div class="contributors-grid">
+      <article class="contributor-card">
+        <img class="contributor-photo" src="dashboard/c1.png" alt="Badis Zammouri">
+        <div class="contributor-info"><h3>Badis Zammouri</h3>
+          <a class="contact-link" href="https://www.linkedin.com/in/badisz374" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.5A1.5 1.5 0 1 1 4.5 6.5a1.5 1.5 0 0 1 0-3ZM3.2 8.5h2.6V21H3.2zM9 8.5h2.5v1.7h.04A2.75 2.75 0 0 1 14 8.3c2.7 0 3.2 1.8 3.2 4.1V21h-2.6v-7.6c0-1.8-.3-2.9-1.8-2.9-1.6 0-2.1 1.2-2.1 2.8V21H9z"/></svg><span>in/badisz374</span></a>
+          <a class="contact-link" href="mailto:badiszammouri2007@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM4 6l8 7 8-7"/></svg><span>badiszammouri2007@gmail.com</span></a>
+        </div>
+      </article>
+      <article class="contributor-card">
+        <img class="contributor-photo" src="dashboard/c2.png" alt="Mohamed Chandoul">
+        <div class="contributor-info"><h3>Mohamed Chandoul</h3>
+          <a class="contact-link" href="https://www.linkedin.com/in/mohamed-chandoul" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 3.5A1.5 1.5 0 1 1 4.5 6.5a1.5 1.5 0 0 1 0-3ZM3.2 8.5h2.6V21H3.2zM9 8.5h2.5v1.7h.04A2.75 2.75 0 0 1 14 8.3c2.7 0 3.2 1.8 3.2 4.1V21h-2.6v-7.6c0-1.8-.3-2.9-1.8-2.9-1.6 0-2.1 1.2-2.1 2.8V21H9z"/></svg><span>in/mohamed-chandoul</span></a>
+          <a class="contact-link" href="mailto:mohamedchandoul71@gmail.com"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM4 6l8 7 8-7"/></svg><span>mohamedchandoul71@gmail.com</span></a>
+        </div>
+      </article>
+    </div>
+  </section>
+  <footer><span>FIELDNOTES / TUNISIA</span><span>MODELLING OF CEREAL PRODUCTION & CLIMATE STRESS</span><span>2026</span></footer>
+  <script src="dashboard/dashboard.js"></script>
+</body>
+</html>
