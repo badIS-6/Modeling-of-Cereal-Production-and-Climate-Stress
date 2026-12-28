@@ -98,7 +98,6 @@
 
   let rows = [];
   let governorates = [];
-  let isProjectedCoords = false;
   let selectedGov = "Béja";
   let selectedYear = 2000;
   let mapMetric = "production_1000_qt";
@@ -179,22 +178,6 @@
     }
   }
 
-  function detectProjectedCoords(features) {
-    for (const feature of features) {
-      const stack = [feature.geometry?.coordinates];
-      while (stack.length) {
-        const cur = stack.pop();
-        if (!Array.isArray(cur)) continue;
-        if (typeof cur[0] === "number" && typeof cur[1] === "number") {
-          if (Math.abs(cur[0]) > 180 || Math.abs(cur[1]) > 90) return true;
-        } else {
-          for (let i = 0; i < cur.length; i++) stack.push(cur[i]);
-        }
-      }
-    }
-    return false;
-  }
-
   function groupGovernorateFeatures(collection) {
     if (!collection || !Array.isArray(collection.features)) {
       throw new Error("The boundary source is not a valid GeoJSON FeatureCollection.");
@@ -236,7 +219,6 @@
       throw new Error("No governorate polygons could be grouped from the boundary source.");
     }
 
-    isProjectedCoords = detectProjectedCoords(result);
     return { type: "FeatureCollection", features: result };
   }
 
@@ -353,6 +335,31 @@
     tooltip.innerHTML = `<strong>${entry.name}</strong>${detail}`;
   }
 
+  function buildFittedPath(collection, width, height, padding) {
+    const mercator = d3.geoMercator().fitExtent(
+      [[padding, padding], [width - padding, height - padding]],
+      collection
+    );
+    const mercatorPath = d3.geoPath(mercator);
+    const [[x0, y0], [x1, y1]] = mercatorPath.bounds(collection);
+    const boxW = x1 - x0;
+    const boxH = y1 - y0;
+
+    // If Mercator collapses the map to a tiny speck (e.g., invalid winding/CRS), fall back to planar fit.
+    if (
+      Number.isFinite(boxW) && Number.isFinite(boxH) &&
+      boxW > width * 0.25 && boxH > height * 0.25
+    ) {
+      return mercatorPath;
+    }
+
+    const identity = d3.geoIdentity().reflectY(true).fitExtent(
+      [[padding, padding], [width - padding, height - padding]],
+      collection
+    );
+    return d3.geoPath(identity);
+  }
+
   function renderMap(svgId, key, year, options = {}) {
     const { small = false, forecast = null } = options;
     const svgElement = $(svgId);
@@ -373,39 +380,7 @@
 
     const collection = { type: "FeatureCollection", features: governorates };
     const padding = small ? 12 : 24;
-
-    let path;
-    if (isProjectedCoords) {
-      const transform = d3.geoTransform({
-        point(x, y) { this.stream.point(x, -y); }
-      });
-      const basePath = d3.geoPath(transform);
-      const [[x0, y0], [x1, y1]] = basePath.bounds(collection);
-      const scale = Math.min(
-        (width - padding * 2) / Math.max(1, x1 - x0),
-        (height - padding * 2) / Math.max(1, y1 - y0)
-      );
-      const tx = (width - scale * (x0 + x1)) / 2;
-      const ty = (height - scale * (y0 + y1)) / 2;
-      path = d3.geoPath({
-        stream(out) {
-          return transform({
-            point(x, y) { out.point(x * scale + tx, y * scale + ty); },
-            lineStart() { out.lineStart(); },
-            lineEnd() { out.lineEnd(); },
-            polygonStart() { out.polygonStart(); },
-            polygonEnd() { out.polygonEnd(); },
-            sphere() { out.sphere(); }
-          });
-        }
-      });
-    } else {
-      const projection = d3.geoMercator().fitExtent(
-        [[padding, padding], [width - padding, height - padding]],
-        collection
-      );
-      path = d3.geoPath(projection);
-    }
+    const path = buildFittedPath(collection, width, height, padding);
 
     const entries = mapEntries(year, key);
     const scale = colorScale(key, entries);
@@ -747,6 +722,8 @@
 
       rows = parseCSV(results[0].value);
       governorates = groupGovernorateFeatures(results[1].value).features;
+
+      console.info("GeoBounds:", d3.geoBounds({ type: "FeatureCollection", features: governorates }));
 
       const dataNames = new Set(rows.map(row => row._key));
       const mapNames = new Set(governorates.map(feature => normalizeName(feature.properties._canonical)));
