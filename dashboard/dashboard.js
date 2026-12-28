@@ -52,7 +52,6 @@
     vhi: "VHI combines vegetation and temperature condition indices; higher values indicate healthier vegetation."
   };
 
-  // Canonical names and aliases keep the CSV and GeoJSON naming conventions aligned.
   const aliases = new Map();
   function normalizeName(value) {
     return String(value || "")
@@ -99,6 +98,7 @@
 
   let rows = [];
   let governorates = [];
+  let isProjectedCoords = false;
   let selectedGov = "Béja";
   let selectedYear = 2000;
   let mapMetric = "production_1000_qt";
@@ -157,9 +157,7 @@
       Array.isArray(pt) &&
       pt.length >= 2 &&
       Number.isFinite(pt[0]) &&
-      Number.isFinite(pt[1]) &&
-      Math.abs(pt[0]) <= 180 &&
-      Math.abs(pt[1]) <= 90
+      Number.isFinite(pt[1])
     );
   }
 
@@ -171,9 +169,7 @@
   function collectPolygonCoordinates(geometry, output) {
     if (!geometry) return;
     if (geometry.type === "Polygon") {
-      if (isValidPolygonCoords(geometry.coordinates)) {
-        output.push(geometry.coordinates);
-      }
+      if (isValidPolygonCoords(geometry.coordinates)) output.push(geometry.coordinates);
     } else if (geometry.type === "MultiPolygon") {
       (geometry.coordinates || []).forEach(poly => {
         if (isValidPolygonCoords(poly)) output.push(poly);
@@ -183,25 +179,20 @@
     }
   }
 
-  function ringArea2D(ring) {
-    let area = 0;
-    for (let i = 0, len = ring.length - 1; i < len; i++) {
-      const [x1, y1] = ring[i];
-      const [x2, y2] = ring[i + 1];
-      area += x1 * y2 - x2 * y1;
+  function detectProjectedCoords(features) {
+    for (const feature of features) {
+      const stack = [feature.geometry?.coordinates];
+      while (stack.length) {
+        const cur = stack.pop();
+        if (!Array.isArray(cur)) continue;
+        if (typeof cur[0] === "number" && typeof cur[1] === "number") {
+          if (Math.abs(cur[0]) > 180 || Math.abs(cur[1]) > 90) return true;
+        } else {
+          for (let i = 0; i < cur.length; i++) stack.push(cur[i]);
+        }
+      }
     }
-    return area / 2;
-  }
-
-  // GeoJSON RFC 7946 requires exterior rings CCW and holes CW.
-  function ensureWinding(polygon) {
-    if (!Array.isArray(polygon) || !polygon.length) return polygon;
-    return polygon.map((ring, idx) => {
-      const area = ringArea2D(ring);
-      const shouldBeCCW = idx === 0;
-      const isCCW = area > 0;
-      return shouldBeCCW === isCCW ? ring : [...ring].reverse();
-    });
+    return false;
   }
 
   function groupGovernorateFeatures(collection) {
@@ -232,29 +223,20 @@
       .filter(feature => feature.geometry.coordinates.length)
       .map(feature => {
         const seen = new Set();
-        feature.geometry.coordinates = feature.geometry.coordinates
-          .map(ensureWinding)
-          .filter(polygon => {
-            const signature = JSON.stringify(polygon);
-            if (seen.has(signature)) return false;
-            seen.add(signature);
-            return true;
-          });
+        feature.geometry.coordinates = feature.geometry.coordinates.filter(polygon => {
+          const signature = JSON.stringify(polygon);
+          if (seen.has(signature)) return false;
+          seen.add(signature);
+          return true;
+        });
         return feature;
-      })
-      .filter(feature => {
-        const [[minLon, minLat], [maxLon, maxLat]] = d3.geoBounds(feature);
-        return (
-          Number.isFinite(minLon) && Number.isFinite(minLat) &&
-          Number.isFinite(maxLon) && Number.isFinite(maxLat) &&
-          minLon >= 6 && maxLon <= 13 &&
-          minLat >= 29 && maxLat <= 39
-        );
       });
 
     if (!result.length) {
-      throw new Error("No valid Tunisia governorate polygons could be grouped from the boundary source.");
+      throw new Error("No governorate polygons could be grouped from the boundary source.");
     }
+
+    isProjectedCoords = detectProjectedCoords(result);
     return { type: "FeatureCollection", features: result };
   }
 
@@ -321,9 +303,7 @@
     const colors = palettes[key] || palettes.production_1000_qt;
     const min = Number.isFinite(extent[0]) ? extent[0] : 0;
     const max = Number.isFinite(extent[1]) ? extent[1] : 1;
-    if (min === max) {
-      return () => colors[2];
-    }
+    if (min === max) return () => colors[2];
     return d3.scaleLinear()
       .domain([min, min + (max - min) * 0.55, max])
       .range([colors[0], colors[2], colors[3]])
@@ -393,11 +373,40 @@
 
     const collection = { type: "FeatureCollection", features: governorates };
     const padding = small ? 12 : 24;
-    const projection = d3.geoMercator().fitExtent(
-      [[padding, padding], [width - padding, height - padding]],
-      collection
-    );
-    const path = d3.geoPath(projection);
+
+    let path;
+    if (isProjectedCoords) {
+      const transform = d3.geoTransform({
+        point(x, y) { this.stream.point(x, -y); }
+      });
+      const basePath = d3.geoPath(transform);
+      const [[x0, y0], [x1, y1]] = basePath.bounds(collection);
+      const scale = Math.min(
+        (width - padding * 2) / Math.max(1, x1 - x0),
+        (height - padding * 2) / Math.max(1, y1 - y0)
+      );
+      const tx = (width - scale * (x0 + x1)) / 2;
+      const ty = (height - scale * (y0 + y1)) / 2;
+      path = d3.geoPath({
+        stream(out) {
+          return transform({
+            point(x, y) { out.point(x * scale + tx, y * scale + ty); },
+            lineStart() { out.lineStart(); },
+            lineEnd() { out.lineEnd(); },
+            polygonStart() { out.polygonStart(); },
+            polygonEnd() { out.polygonEnd(); },
+            sphere() { out.sphere(); }
+          });
+        }
+      });
+    } else {
+      const projection = d3.geoMercator().fitExtent(
+        [[padding, padding], [width - padding, height - padding]],
+        collection
+      );
+      path = d3.geoPath(projection);
+    }
+
     const entries = mapEntries(year, key);
     const scale = colorScale(key, entries);
     const group = svg.append("g");
@@ -440,14 +449,6 @@
         renderMap("tunisiaMap", mapMetric, selectedYear);
       });
 
-    const renderedShapes = shapes.nodes().filter(node => {
-      const d = node.getAttribute("d");
-      return d && d !== "null" && !d.includes("NaN");
-    }).length;
-    if (renderedShapes === 0) {
-      throw new Error("Governorate geometries loaded, but D3 could not project them into the map.");
-    }
-
     if (!small && !forecast) {
       const labels = group.selectAll("text.gov-label")
         .data(entries.filter(entry => entry.feature.geometry.coordinates.length), d => normalizeName(d.name))
@@ -483,9 +484,7 @@
           });
         }
       });
-    }
 
-    if (!small) {
       if ($("mapLoader")) $("mapLoader").style.display = "none";
       if ($("mapTitle")) {
         $("mapTitle").textContent = forecast === "temperature"
@@ -765,10 +764,6 @@
       updateChart();
       updateMaps();
       if (loader) loader.style.display = "none";
-
-      if (matched < 15) {
-        console.warn("Only", matched, "governorates matched between CSV and GeoJSON.");
-      }
     } catch (error) {
       console.error("Dashboard initialization failed:", error);
       if (status) status.textContent = `INITIALIZATION ERROR · ${error.message || error}`;
