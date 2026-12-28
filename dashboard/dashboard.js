@@ -21,11 +21,11 @@
       description: "Mean volumetric soil water in the upper soil layer during October–November."
     },
     rain_oct_nov_mm: {
-      label: "Rainfall · Oct–Nov", unit: "mm", short: "AUTUMN RAINFALL", digits: 1,
+      label: "Rainfall, Oct–Nov", unit: "mm", short: "AUTUMN RAINFALL", digits: 1,
       description: "Accumulated precipitation during October–November before the harvest year."
     },
     rain_jan_mar_mm: {
-      label: "Rainfall · Jan–Mar", unit: "mm", short: "LATE-WINTER RAINFALL", digits: 1,
+      label: "Rainfall, Jan–Mar", unit: "mm", short: "LATE-WINTER RAINFALL", digits: 1,
       description: "Accumulated precipitation during January–March of the harvest year."
     },
     ndvi_mean: {
@@ -414,11 +414,11 @@
     if (!small) {
       $("mapLoader").style.display = "none";
       $("mapTitle").textContent = forecast === "temperature"
-        ? "Forecast · Warmer December"
-        : forecast === "soil" ? "Forecast · Lower soil moisture" : fields[key].label;
+        ? "Forecast, Warmer December"
+        : forecast === "soil" ? "Forecast, Lower soil moisture" : fields[key].label;
       $("mapSubtitle").textContent = forecast
-        ? "Modelled climate-stress pattern · Scenario analysis"
-        : `Harvest year · ${year}`;
+        ? "Modelled climate-stress pattern, Scenario analysis"
+        : `Harvest year, ${year}`;
       $("legendUnit").textContent = forecast ? "SCENARIO PATTERN" : fields[key].unit.toUpperCase();
       $("legendLow").textContent = forecast ? "LOWER RELATIVE EXPOSURE" : "LOW";
       $("legendHigh").textContent = forecast ? "HIGHER RELATIVE EXPOSURE" : "HIGH";
@@ -440,7 +440,7 @@
     const feature = governorates.find(item =>
       normalizeName(item.properties._canonical) === normalizeName(selectedGov)
     );
-    $("profileRegion").textContent = `${feature ? featureRegion(feature) : "REGION"} · TUNISIA`;
+    $("profileRegion").textContent = `${feature ? featureRegion(feature) : "REGION"}, TUNISIA`;
     $("mainMetricLabel").textContent = fields.production_1000_qt.short;
     $("mainMetricValue").textContent = fmt(val(row, "production_1000_qt"), 1);
     $("mainMetricUnit").textContent = "1,000 quintals";
@@ -541,7 +541,7 @@
     $("mainMetricValue").textContent = mode === "temperature" ? "+1°C" : "−0.5 SD";
     $("mainMetricUnit").textContent = mode === "temperature"
       ? "December temperature change" : "Autumn soil moisture change";
-    $("profileName").textContent = "Tunisia · scenario";
+    $("profileName").textContent = "Tunisia, scenario";
     $("profileRegion").textContent = "MODEL-BASED STRESS PATTERN";
     $("statTemp").textContent = mode === "temperature" ? "+1°C" : "—";
     $("statSoil").textContent = mode === "soil" ? "−0.5 SD" : "—";
@@ -676,7 +676,7 @@
       initSelects();
       bindControls();
 
-      status.textContent = `DATA READY · ${rows.length} RECORDS · ${matched}/${governorates.length} MAP MATCHES`;
+      status.textContent = `DATA READY, ${rows.length} RECORDS, ${matched}/${governorates.length} MAP MATCHES`;
 
       updateProfile();
       updateChart();
@@ -691,7 +691,7 @@
       }
     } catch (error) {
       console.error("Dashboard initialization failed:", error);
-      if (status) status.textContent = `INITIALIZATION ERROR · ${error.message || error}`;
+      if (status) status.textContent = `INITIALIZATION ERROR, ${error.message || error}`;
       if (loader) {
         loader.style.display = "flex";
         loader.textContent = `Dashboard could not initialize: ${error.message || error}. Open the browser console for details.`;
