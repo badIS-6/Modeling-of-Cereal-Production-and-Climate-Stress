@@ -4,8 +4,6 @@
   const DATA_URL = "https://raw.githubusercontent.com/badIS-6/Modeling-of-Cereal-Production-and-Climate-Stress/main/model_table.csv";
   const GEO_URL = "dashboard/geoBoundaries-TUN-ADM1_simplified.geojson";
 
-  const INLINE_GEO = null;
-
   const $ = id => document.getElementById(id);
 
   const fields = {
@@ -40,7 +38,7 @@
 
   const featureName = f => {
     const p = f && f.properties ? f.properties : {};
-    return p.shapeName || p.gouv_fr || p.name || "";
+    return p.shapeName || p.gouv_fr || p.name || p.name_fr || p.name_en || "";
   };
 
   const aliases = new Map([
@@ -115,7 +113,9 @@
 
   function initSelects() {
     const years = [...new Set(rows.map(r => r.harvest_year))].filter(Number.isFinite).sort((a, b) => a - b);
-    if (years.length && !years.includes(selectedYear)) selectedYear = years[years.length - 1];
+    if (years.length && !years.includes(selectedYear)) {
+      selectedYear = years[years.length - 1];
+    }
     ["yearSelect", "heatYear"].forEach(id => {
       const el = $(id);
       if (!el) return;
@@ -126,24 +126,58 @@
     const govSelect = $("govSelect");
     if (govSelect) {
       govSelect.innerHTML = govs.map(g => `<option value="${g}">${g}</option>`).join("");
-      if (!govs.some(g => normalize(g) === normalize(selectedGov))) selectedGov = govs[0] || "";
+      if (!govs.some(g => normalize(g) === normalize(selectedGov))) {
+        selectedGov = govs[0] || "";
+      }
       govSelect.value = selectedGov;
     }
   }
 
   function drawMap(svgId, key, year, small = false, forecast = null) {
-    if (!geo) return;
+    if (!geo || !Array.isArray(geo.features)) return;
     const svg = d3.select("#" + svgId);
     const node = svg.node();
     if (!node) return;
-    const width = node.clientWidth || 600;
-    const height = node.clientHeight || 400;
+
+    const rect = node.getBoundingClientRect();
+    const width = Math.max(240, Math.round(rect.width || node.clientWidth || 600));
+    const height = Math.max(200, Math.round(rect.height || node.clientHeight || 400));
     svg.attr("viewBox", `0 0 ${width} ${height}`).selectAll("*").remove();
 
-    const projection = d3.geoMercator().fitSize([width - 24, height - 20], geo);
-    const path = d3.geoPath(projection);
+    const validFeatures = geo.features.filter(f => {
+      if (!f || !f.geometry) return false;
+      try {
+        const b = d3.geoBounds(f);
+        const [minLon, minLat] = b[0];
+        const [maxLon, maxLat] = b[1];
+        return (
+          [minLon, minLat, maxLon, maxLat].every(Number.isFinite) &&
+          minLon >= 6 && maxLon <= 13 &&
+          minLat >= 29 && maxLat <= 39
+        );
+      } catch {
+        return false;
+      }
+    });
 
-    const subset = geo.features.map(f => {
+    const features = validFeatures.length ? validFeatures : geo.features;
+    const geoForFit = { type: "FeatureCollection", features };
+
+    let projection = d3.geoMercator().fitSize([width - 24, height - 20], geoForFit);
+    let path = d3.geoPath(projection);
+
+    const [p0, p1] = path.bounds(geoForFit);
+    const drawnW = p1[0] - p0[0];
+    const drawnH = p1[1] - p0[1];
+    if (!Number.isFinite(drawnW) || !Number.isFinite(drawnH) || drawnW < 40 || drawnH < 40) {
+      projection = d3.geoMercator()
+        .center([9.6, 33.8])
+        .scale(Math.min(width, height) * 4.6)
+        .translate([width / 2, height / 2]);
+      path = d3.geoPath(projection);
+    }
+
+    const subset = features.map(f => {
       const name = featureName(f);
       const row = govData(name, year);
       return { feature: f, name, row, value: val(row, key) };
@@ -156,7 +190,7 @@
       .data(subset)
       .join("path")
       .attr("class", d => "gov-shape" + (!small && normalize(d.name) === normalize(selectedGov) ? " selected" : ""))
-      .attr("d", d => path(d.feature))
+      .attr("d", d => path(d.feature) || "")
       .attr("fill", d => {
         if (forecast === "temperature") return !inScenario(d.feature) ? "#e8d8ce" : (isNorth(d.feature) ? "#a65e52" : "#c7a18e");
         if (forecast === "soil") return !inScenario(d.feature) ? "#e8d8ce" : "#a65e52";
@@ -165,7 +199,9 @@
       .on("mousemove", (event, d) => {
         if (small) return;
         const tip = $("mapTooltip");
-        const box = $("tunisiaMap").getBoundingClientRect();
+        const mapEl = $("tunisiaMap");
+        if (!tip || !mapEl) return;
+        const box = mapEl.getBoundingClientRect();
         tip.style.display = "block";
         tip.style.left = Math.min(event.clientX - box.left + 12, box.width - 225) + "px";
         tip.style.top = Math.max(8, event.clientY - box.top - 15) + "px";
@@ -182,13 +218,16 @@
             : `${fields[key].label}: ${fmt(d.value, fields[key].digits)} ${fields[key].unit}`;
         tip.innerHTML = `<strong>${d.name}</strong>${message}`;
       })
-      .on("mouseleave", () => { $("mapTooltip").style.display = "none"; })
+      .on("mouseleave", () => {
+        const tip = $("mapTooltip");
+        if (tip) tip.style.display = "none";
+      })
       .on("click", (event, d) => {
         if (small || forecast) return;
         const found = rows.find(r => r._key === normalize(d.name));
         if (found) {
           selectedGov = found.governorate;
-          $("govSelect").value = selectedGov;
+          if ($("govSelect")) $("govSelect").value = selectedGov;
           updateProfile();
           updateChart();
           drawMap("tunisiaMap", mapMetric, selectedYear);
@@ -208,51 +247,58 @@
     }
 
     if (!small) {
-      $("mapLoader").style.display = "none";
-      $("mapTitle").textContent = forecast === "temperature" ? "Forecast · Warmer December" : forecast === "soil" ? "Forecast · Lower soil moisture" : fields[key].label;
-      $("mapSubtitle").textContent = forecast ? "Modelled climate-stress pattern · Scenario analysis" : `Harvest year · ${year}`;
-      $("legendUnit").textContent = forecast ? "SCENARIO PATTERN" : fields[key].unit.toUpperCase();
-      $("legendLow").textContent = forecast ? "LOWER RELATIVE EXPOSURE" : "LOW";
-      $("legendHigh").textContent = forecast ? "HIGHER RELATIVE EXPOSURE" : "HIGH";
-      const grad = forecast === "temperature"
-        ? "linear-gradient(90deg,#c7a18e,#a65e52)"
-        : forecast === "soil"
-          ? "linear-gradient(90deg,#a65e52,#a65e52)"
-          : `linear-gradient(90deg,${scale.range()[0]},${scale.range()[1]},${scale.range()[2]})`;
-      document.querySelector(".legend-gradient").style.background = grad;
+      if ($("mapLoader")) $("mapLoader").style.display = "none";
+      if ($("mapTitle")) $("mapTitle").textContent = forecast === "temperature" ? "Forecast · Warmer December" : forecast === "soil" ? "Forecast · Lower soil moisture" : fields[key].label;
+      if ($("mapSubtitle")) $("mapSubtitle").textContent = forecast ? "Modelled climate-stress pattern · Scenario analysis" : `Harvest year · ${year}`;
+      if ($("legendUnit")) $("legendUnit").textContent = forecast ? "SCENARIO PATTERN" : fields[key].unit.toUpperCase();
+      if ($("legendLow")) $("legendLow").textContent = forecast ? "LOWER RELATIVE EXPOSURE" : "LOW";
+      if ($("legendHigh")) $("legendHigh").textContent = forecast ? "HIGHER RELATIVE EXPOSURE" : "HIGH";
+      const gradEl = document.querySelector(".legend-gradient");
+      if (gradEl) {
+        const grad = forecast === "temperature"
+          ? "linear-gradient(90deg,#c7a18e,#a65e52)"
+          : forecast === "soil"
+            ? "linear-gradient(90deg,#a65e52,#a65e52)"
+            : `linear-gradient(90deg,${scale.range()[0]},${scale.range()[1]},${scale.range()[2]})`;
+        gradEl.style.background = grad;
+      }
     }
   }
 
   function updateProfile() {
     const r = govData(selectedGov, selectedYear);
-    $("profileName").textContent = selectedGov;
+    if ($("profileName")) $("profileName").textContent = selectedGov;
     const feature = geo?.features.find(f => normalize(featureName(f)) === normalize(selectedGov));
-    $("profileRegion").textContent = (feature ? regionName(feature) : "REGION") + " · TUNISIA";
-    $("mainMetricLabel").textContent = fields.production_1000_qt.short;
-    $("mainMetricValue").textContent = fmt(val(r, "production_1000_qt"), 1);
-    $("mainMetricUnit").textContent = "1,000 quintals";
-    $("statTemp").textContent = fmt(val(r, "temp_dec_c"), 1);
-    $("statSoil").textContent = fmt(val(r, "sm_oct_nov"), 3);
-    $("statRain").textContent = fmt(val(r, "rain_oct_nov_mm"), 1);
-    $("statVhi").textContent = fmt(val(r, "vhi"), 3);
-    $("vegNdvi").textContent = fmt(val(r, "ndvi_mean"), 3);
-    $("vegVci").textContent = fmt(val(r, "vci"), 3);
-    $("vegVhi").textContent = fmt(val(r, "vhi"), 3);
-    $("meterNdvi").style.width = Math.max(0, Math.min(100, (val(r, "ndvi_mean") || 0) * 100)) + "%";
-    $("meterVci").style.width = Math.max(0, Math.min(100, (val(r, "vci") || 0) * 100)) + "%";
-    $("meterVhi").style.width = Math.max(0, Math.min(100, (val(r, "vhi") || 0) * 100)) + "%";
-    $("insightText").textContent = r
+    if ($("profileRegion")) $("profileRegion").textContent = (feature ? regionName(feature) : "REGION") + " · TUNISIA";
+    if ($("mainMetricLabel")) $("mainMetricLabel").textContent = fields.production_1000_qt.short;
+    if ($("mainMetricValue")) $("mainMetricValue").textContent = fmt(val(r, "production_1000_qt"), 1);
+    if ($("mainMetricUnit")) $("mainMetricUnit").textContent = "1,000 quintals";
+    if ($("statTemp")) $("statTemp").textContent = fmt(val(r, "temp_dec_c"), 1);
+    if ($("statSoil")) $("statSoil").textContent = fmt(val(r, "sm_oct_nov"), 3);
+    if ($("statRain")) $("statRain").textContent = fmt(val(r, "rain_oct_nov_mm"), 1);
+    if ($("statVhi")) $("statVhi").textContent = fmt(val(r, "vhi"), 3);
+    if ($("vegNdvi")) $("vegNdvi").textContent = fmt(val(r, "ndvi_mean"), 3);
+    if ($("vegVci")) $("vegVci").textContent = fmt(val(r, "vci"), 3);
+    if ($("vegVhi")) $("vegVhi").textContent = fmt(val(r, "vhi"), 3);
+    if ($("meterNdvi")) $("meterNdvi").style.width = Math.max(0, Math.min(100, (val(r, "ndvi_mean") || 0) * 100)) + "%";
+    if ($("meterVci")) $("meterVci").style.width = Math.max(0, Math.min(100, (val(r, "vci") || 0) * 100)) + "%";
+    if ($("meterVhi")) $("meterVhi").style.width = Math.max(0, Math.min(100, (val(r, "vhi") || 0) * 100)) + "%";
+    const note = r
       ? `${selectedGov} recorded ${fmt(r.production_1000_qt, 1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(r.temp_dec_c, 1)}°C, while autumn soil moisture averaged ${fmt(r.sm_oct_nov, 3)}. These are governorate-level seasonal indicators, not causal explanations of the harvest.`
       : "No matching governorate-year observation is available in the modelling dataset.";
+    if ($("insightText")) $("insightText").textContent = note;
   }
 
   function updateChart() {
-    const key = $("chartMetric").value, meta = fields[key];
+    const canvas = $("historyChart");
+    if (!canvas || !window.Chart) return;
+    const key = $("chartMetric")?.value || "production_1000_qt";
+    const meta = fields[key];
     const series = rows.filter(r => r._key === normalize(selectedGov)).sort((a, b) => a.harvest_year - b.harvest_year);
-    $("chartTitle").textContent = meta.label + " through time";
-    $("chartNote").textContent = metricNotes[key];
-    $("chartUnit").textContent = meta.unit.toUpperCase();
-    const ctx = $("historyChart").getContext("2d");
+    if ($("chartTitle")) $("chartTitle").textContent = meta.label + " through time";
+    if ($("chartNote")) $("chartNote").textContent = metricNotes[key];
+    if ($("chartUnit")) $("chartUnit").textContent = meta.unit.toUpperCase();
+    const ctx = canvas.getContext("2d");
     if (chart) chart.destroy();
     chart = new Chart(ctx, {
       type: "line",
@@ -293,86 +339,126 @@
   }
 
   function updateMaps() {
-    if (forecastMode) { drawMap("tunisiaMap", mapMetric, selectedYear, false, forecastMode); return; }
+    if (forecastMode) {
+      drawMap("tunisiaMap", mapMetric, selectedYear, false, forecastMode);
+      return;
+    }
     drawMap("tunisiaMap", mapMetric, selectedYear, false, null);
-    drawMap("tempHeatMap", "temp_dec_c", +$("heatYear").value, true);
-    drawMap("soilHeatMap", "sm_oct_nov", +$("heatYear").value, true);
+    const heatYear = +($("heatYear")?.value || selectedYear);
+    drawMap("tempHeatMap", "temp_dec_c", heatYear, true);
+    drawMap("soilHeatMap", "sm_oct_nov", heatYear, true);
   }
 
   function setForecast(mode) {
     forecastMode = mode;
     mapMetric = mode === "temperature" ? "temp_dec_c" : "sm_oct_nov";
-    $("mapMetric").value = mapMetric;
+    if ($("mapMetric")) $("mapMetric").value = mapMetric;
     updateMaps();
-    $("insightText").textContent = mode === "temperature"
-      ? "Scenario: +1°C in December. All three models estimate a negative production response. Two models identify a more negative response in the North than in the Center/South. Red marks the North in this regional pattern; it is not a forecast of actual future temperatures."
-      : "Scenario: autumn soil moisture reduced by 0.5 standard deviations. All three models estimate a negative overall production response. The evidence does not establish a consistent North versus Center/South difference, so the map uses one uniform scenario colour.";
-    $("mainMetricLabel").textContent = "SCENARIO";
-    $("mainMetricValue").textContent = mode === "temperature" ? "+1°C" : "−0.5 SD";
-    $("mainMetricUnit").textContent = mode === "temperature" ? "December temperature change" : "Autumn soil moisture change";
-    $("profileName").textContent = "Tunisia · scenario";
-    $("profileRegion").textContent = "MODEL-BASED STRESS PATTERN";
-    $("statTemp").textContent = mode === "temperature" ? "+1°C" : "—";
-    $("statSoil").textContent = mode === "soil" ? "−0.5 SD" : "—";
-    $("statRain").textContent = "—"; $("statVhi").textContent = "—";
-    $("vegNdvi").textContent = "—"; $("vegVci").textContent = "—"; $("vegVhi").textContent = "—";
-    $("meterNdvi").style.width = "0"; $("meterVci").style.width = "0"; $("meterVhi").style.width = "0";
-    $("chartTitle").textContent = "Scenario summary";
-    $("chartNote").textContent = mode === "temperature"
-      ? "North has a stronger negative production response in two of three model contrasts."
-      : "All three models estimate a negative overall production response; regional heterogeneity is not consistently supported.";
-    if (chart) chart.destroy();
-    const ctx = $("historyChart").getContext("2d");
-    const vals = mode === "temperature" ? [-4.47, -1.36, -1.23] : [-0.38, -3.50, -3.69];
-    chart = new Chart(ctx, {
-      type: "bar",
-      data: {
-        labels: ["GAM", "Quantile regression", "Mixed Effects"],
-        datasets: [{ data: vals, backgroundColor: ["#b76b58", "#c9a38f", "#8d625a"], borderRadius: 2 }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: { callbacks: { label: c => `${c.parsed.y.toFixed(2)}% mean production change` } }
+    if ($("insightText")) {
+      $("insightText").textContent = mode === "temperature"
+        ? "Scenario: +1°C in December. All three models estimate a negative production response. Two models identify a more negative response in the North than in the Center/South. Red marks the North in this regional pattern; it is not a forecast of actual future temperatures."
+        : "Scenario: autumn soil moisture reduced by 0.5 standard deviations. All three models estimate a negative overall production response. The evidence does not establish a consistent North versus Center/South difference, so the map uses one uniform scenario colour.";
+    }
+    if ($("mainMetricLabel")) $("mainMetricLabel").textContent = "SCENARIO";
+    if ($("mainMetricValue")) $("mainMetricValue").textContent = mode === "temperature" ? "+1°C" : "−0.5 SD";
+    if ($("mainMetricUnit")) $("mainMetricUnit").textContent = mode === "temperature" ? "December temperature change" : "Autumn soil moisture change";
+    if ($("profileName")) $("profileName").textContent = "Tunisia · scenario";
+    if ($("profileRegion")) $("profileRegion").textContent = "MODEL-BASED STRESS PATTERN";
+    if ($("statTemp")) $("statTemp").textContent = mode === "temperature" ? "+1°C" : "—";
+    if ($("statSoil")) $("statSoil").textContent = mode === "soil" ? "−0.5 SD" : "—";
+    if ($("statRain")) $("statRain").textContent = "—";
+    if ($("statVhi")) $("statVhi").textContent = "—";
+    if ($("vegNdvi")) $("vegNdvi").textContent = "—";
+    if ($("vegVci")) $("vegVci").textContent = "—";
+    if ($("vegVhi")) $("vegVhi").textContent = "—";
+    if ($("meterNdvi")) $("meterNdvi").style.width = "0";
+    if ($("meterVci")) $("meterVci").style.width = "0";
+    if ($("meterVhi")) $("meterVhi").style.width = "0";
+    if ($("chartTitle")) $("chartTitle").textContent = "Scenario summary";
+    if ($("chartNote")) {
+      $("chartNote").textContent = mode === "temperature"
+        ? "North has a stronger negative production response in two of three model contrasts."
+        : "All three models estimate a negative overall production response; regional heterogeneity is not consistently supported.";
+    }
+    const canvas = $("historyChart");
+    if (canvas && window.Chart) {
+      if (chart) chart.destroy();
+      const vals = mode === "temperature" ? [-4.47, -1.36, -1.23] : [-0.38, -3.50, -3.69];
+      chart = new Chart(canvas.getContext("2d"), {
+        type: "bar",
+        data: {
+          labels: ["GAM", "Quantile regression", "Mixed Effects"],
+          datasets: [{ data: vals, backgroundColor: ["#b76b58", "#c9a38f", "#8d625a"], borderRadius: 2 }]
         },
-        scales: {
-          x: { grid: { display: false }, ticks: { color: "#89948a" } },
-          y: { grid: { color: "#e9e8df" }, ticks: { color: "#89948a", callback: v => v + "%" } }
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: c => `${c.parsed.y.toFixed(2)}% mean production change` } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: "#89948a" } },
+            y: { grid: { color: "#e9e8df" }, ticks: { color: "#89948a", callback: v => v + "%" } }
+          }
         }
-      }
-    });
-    document.querySelector(".map-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+    document.querySelector(".map-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function start() {
     try {
-      const [csv, boundaries] = await Promise.all([
-        d3.text(DATA_URL),
-        INLINE_GEO ? Promise.resolve(INLINE_GEO) : d3.json(GEO_URL)
-      ]);
+      const [csv, boundaries] = await Promise.all([d3.text(DATA_URL), d3.json(GEO_URL)]);
       rows = parseCSV(csv);
       geo = boundaries;
       initSelects();
-      $("dataStatus").textContent = `DATA READY · ${rows.length} RECORDS`;
+      if ($("dataStatus")) $("dataStatus").textContent = `DATA READY · ${rows.length} RECORDS`;
       updateProfile();
       updateChart();
       updateMaps();
-      $("yearSelect").addEventListener("change", e => { selectedYear = +e.target.value; $("heatYear").value = selectedYear; forecastMode = null; updateProfile(); updateMaps(); });
-      $("heatYear").addEventListener("change", e => { drawMap("tempHeatMap", "temp_dec_c", +e.target.value, true); drawMap("soilHeatMap", "sm_oct_nov", +e.target.value, true); });
-      $("govSelect").addEventListener("change", e => { selectedGov = e.target.value; updateProfile(); updateChart(); drawMap("tunisiaMap", mapMetric, selectedYear); });
-      $("mapMetric").addEventListener("change", e => { mapMetric = e.target.value; forecastMode = null; updateMaps(); });
-      $("chartMetric").addEventListener("change", updateChart);
-      $("forecastTempBtn").addEventListener("click", () => setForecast("temperature"));
-      $("forecastSoilBtn").addEventListener("click", () => setForecast("soil"));
+
+      $("yearSelect")?.addEventListener("change", e => {
+        selectedYear = +e.target.value;
+        if ($("heatYear")) $("heatYear").value = String(selectedYear);
+        forecastMode = null;
+        updateProfile();
+        updateMaps();
+      });
+      $("heatYear")?.addEventListener("change", e => {
+        drawMap("tempHeatMap", "temp_dec_c", +e.target.value, true);
+        drawMap("soilHeatMap", "sm_oct_nov", +e.target.value, true);
+      });
+      $("govSelect")?.addEventListener("change", e => {
+        selectedGov = e.target.value;
+        forecastMode = null;
+        updateProfile();
+        updateChart();
+        drawMap("tunisiaMap", mapMetric, selectedYear);
+      });
+      $("mapMetric")?.addEventListener("change", e => {
+        mapMetric = e.target.value;
+        forecastMode = null;
+        updateMaps();
+      });
+      $("chartMetric")?.addEventListener("change", updateChart);
+      $("forecastTempBtn")?.addEventListener("click", () => setForecast("temperature"));
+      $("forecastSoilBtn")?.addEventListener("click", () => setForecast("soil"));
       window.addEventListener("resize", () => updateMaps());
-      $("tunisiaMap").addEventListener("dblclick", () => { forecastMode = null; updateProfile(); updateChart(); updateMaps(); });
-      $("mapLoader").style.display = "none";
+      $("tunisiaMap")?.addEventListener("dblclick", () => {
+        forecastMode = null;
+        updateProfile();
+        updateChart();
+        updateMaps();
+      });
+      if ($("mapLoader")) $("mapLoader").style.display = "none";
     } catch (err) {
-      console.error(err);
-      $("dataStatus").textContent = "DATA LOAD ERROR";
-      $("mapLoader").textContent = "Could not load data. Check GEO_URL or INLINE_GEO and your connection.";
+      console.error("Load error:", err);
+      if ($("dataStatus")) $("dataStatus").textContent = "DATA LOAD ERROR";
+      if ($("mapLoader")) {
+        $("mapLoader").style.display = "grid";
+        $("mapLoader").textContent = `Could not load data (${err.message || err}). Check ${GEO_URL} and your connection.`;
+      }
     }
   }
 
