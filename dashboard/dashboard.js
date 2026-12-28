@@ -2,11 +2,7 @@
   "use strict";
 
   const DATA_URL = "https://raw.githubusercontent.com/badIS-6/Modeling-of-Cereal-Production-and-Climate-Stress/main/model_table.csv";
-  const GEO_URLS = [
-    "https://raw.githubusercontent.com/Alaa-Taieb/map-tunisia/v1.1.0/dist/geojson/tunisia-governorates-medium.geojson",
-    "https://raw.githubusercontent.com/riatelab/tunisie/master/data/TN-gouvernorats.geojson",
-    "https://github.com/wmgeolab/geoBoundaries/raw/9469f09/releaseData/gbOpen/TUN/ADM1/geoBoundaries-TUN-ADM1_simplified.geojson"
-  ];
+  const GEO_URL = "./geoBoundaries-TUN-ADM1_simplified.geojson";
 
   const $ = id => document.getElementById(id);
 
@@ -42,15 +38,36 @@
 
   const featureName = f => {
     const p = f && f.properties ? f.properties : {};
-    return p.shapeName || p.gouv_fr || p.gouv || p.governorate || p.name_fr || p.NAME_1 || p.name || "";
+    return p.shapeName || p.name_fr || p.name_en || p.gouv_fr || p.name || "";
   };
 
-  const normalize = s => String(s || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\b(governorate|gouvernorat|wilaya|de|du|des|el|al|le)\b/g, "")
-    .replace(/[^a-z0-9]/g, "");
+  const aliases = new Map([
+    ["beja", "beja"],
+    ["bja", "beja"],
+    ["benaous", "benaous"],
+    ["gabes", "gabes"],
+    ["kebili", "kebili"],
+    ["qibili", "kebili"],
+    ["kef", "kef"],
+    ["lekef", "kef"],
+    ["elkef", "kef"],
+    ["manouba", "manouba"],
+    ["lamanouba", "manouba"],
+    ["medenine", "medenine"],
+    ["madanayn", "medenine"],
+    ["sidibouzid", "sidibouzid"],
+    ["sidibuzid", "sidibouzid"]
+  ]);
+
+  const normalize = s => {
+    const cleaned = String(s || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/\b(governorate|gouvernorat|wilaya|de|du|des|el|al|le|la)\b/g, "")
+      .replace(/[^a-z0-9]/g, "");
+    return aliases.get(cleaned) || cleaned;
+  };
 
   const parseCSV = text => d3.csvParse(text, d => {
     const row = { ...d };
@@ -93,24 +110,6 @@
     const mid = extent[0] !== undefined && extent[1] !== undefined ? (extent[0] + extent[1]) / 2 : 1;
     return d3.scaleLinear().domain([min, mid, max]).range([colors[0], colors[2], colors[3]]).clamp(true);
   };
-
-  async function loadBoundaries() {
-    let lastErr = null;
-    for (const url of GEO_URLS) {
-      try {
-        const res = await fetch(url, { mode: "cors" });
-        if (!res.ok) throw new Error(`HTTP ${res.status} (${url})`);
-        const json = await res.json();
-        if (json && Array.isArray(json.features) && json.features.length) {
-          return json;
-        }
-        throw new Error(`Invalid GeoJSON features (${url})`);
-      } catch (err) {
-        lastErr = err;
-      }
-    }
-    throw lastErr || new Error("All boundary sources failed");
-  }
 
   function initSelects() {
     const years = [...new Set(rows.map(r => r.harvest_year))].filter(Number.isFinite).sort((a, b) => a - b);
@@ -378,7 +377,7 @@
 
   async function start() {
     try {
-      const [csv, boundaries] = await Promise.all([d3.text(DATA_URL), loadBoundaries()]);
+      const [csv, boundaries] = await Promise.all([d3.text(DATA_URL), d3.json(GEO_URL)]);
       rows = parseCSV(csv);
       geo = boundaries;
       initSelects();
@@ -425,7 +424,7 @@
       console.error("Load error:", err);
       if ($("dataStatus")) $("dataStatus").textContent = "DATA LOAD ERROR";
       if ($("mapLoader")) {
-        $("mapLoader").textContent = `Could not load data (${err.message || err}). Check the repository's public raw-file URLs and internet connection.`;
+        $("mapLoader").textContent = `Could not load data (${err.message || err}). Check ./geoBoundaries-TUN-ADM1_simplified.geojson and your connection.`;
       }
     }
   }
