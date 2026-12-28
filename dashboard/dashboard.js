@@ -335,29 +335,75 @@
     tooltip.innerHTML = `<strong>${entry.name}</strong>${detail}`;
   }
 
+  function collectBounds(features) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const visit = coords => {
+      if (!Array.isArray(coords)) return;
+      if (typeof coords[0] === "number" && typeof coords[1] === "number") {
+        const [x, y] = coords;
+        if (Number.isFinite(x) && Number.isFinite(y)) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+        return;
+      }
+      for (let i = 0; i < coords.length; i++) visit(coords[i]);
+    };
+    features.forEach(f => visit(f.geometry?.coordinates));
+    return { minX, minY, maxX, maxY };
+  }
+
+  function makePlanarPath(features, width, height, padding) {
+    const { minX, minY, maxX, maxY } = collectBounds(features);
+    const spanX = Math.max(1e-9, maxX - minX);
+    const spanY = Math.max(1e-9, maxY - minY);
+    const scale = Math.min((width - padding * 2) / spanX, (height - padding * 2) / spanY);
+    const offsetX = (width - spanX * scale) / 2 - minX * scale;
+    const offsetY = (height - spanY * scale) / 2 + maxY * scale;
+
+    const project = ([x, y]) => [x * scale + offsetX, -y * scale + offsetY];
+
+    const ringToD = ring =>
+      ring
+        .map((pt, i) => {
+          const [px, py] = project(pt);
+          return `${i === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`;
+        })
+        .join(" ") + " Z";
+
+    const pathFn = feature => {
+      const g = feature.geometry;
+      if (!g) return "";
+      const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+      return polys.map(poly => poly.map(ringToD).join(" ")).join(" ");
+    };
+
+    pathFn.centroid = feature => {
+      const { minX: fx0, minY: fy0, maxX: fx1, maxY: fy1 } = collectBounds([feature]);
+      return project([(fx0 + fx1) / 2, (fy0 + fy1) / 2]);
+    };
+
+    return pathFn;
+  }
+
   function buildFittedPath(collection, width, height, padding) {
     const mercator = d3.geoMercator().fitExtent(
       [[padding, padding], [width - padding, height - padding]],
       collection
     );
     const mercatorPath = d3.geoPath(mercator);
-    const [[x0, y0], [x1, y1]] = mercatorPath.bounds(collection);
-    const boxW = x1 - x0;
-    const boxH = y1 - y0;
+    const [[mx0, my0], [mx1, my1]] = mercatorPath.bounds(collection);
+    const mercatorOk =
+      Number.isFinite(mx1 - mx0) &&
+      Number.isFinite(my1 - my0) &&
+      (mx1 - mx0) > width * 0.25 &&
+      (my1 - my0) > height * 0.25;
 
-    // If Mercator collapses the map to a tiny speck (e.g., invalid winding/CRS), fall back to planar fit.
-    if (
-      Number.isFinite(boxW) && Number.isFinite(boxH) &&
-      boxW > width * 0.25 && boxH > height * 0.25
-    ) {
-      return mercatorPath;
-    }
-
-    const identity = d3.geoIdentity().reflectY(true).fitExtent(
-      [[padding, padding], [width - padding, height - padding]],
-      collection
-    );
-    return d3.geoPath(identity);
+    return mercatorOk
+      ? mercatorPath
+      : makePlanarPath(collection.features, width, height, padding);
   }
 
   function renderMap(svgId, key, year, options = {}) {
@@ -722,8 +768,6 @@
 
       rows = parseCSV(results[0].value);
       governorates = groupGovernorateFeatures(results[1].value).features;
-
-      console.info("GeoBounds:", d3.geoBounds({ type: "FeatureCollection", features: governorates }));
 
       const dataNames = new Set(rows.map(row => row._key));
       const mapNames = new Set(governorates.map(feature => normalizeName(feature.properties._canonical)));
