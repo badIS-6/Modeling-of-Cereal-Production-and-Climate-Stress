@@ -7,8 +7,8 @@
     production_1000_qt:{label:"Production",unit:"1,000 quintals",short:"TOTAL PRODUCTION",digits:1,description:"Production is total durum-wheat output in 1,000 quintals, not yield per hectare."},
     temp_dec_c:{label:"December temperature",unit:"°C",short:"DECEMBER MEAN TEMPERATURE",digits:1,description:"Mean 2 m air temperature for December (the winter temperature indicator used in the climate-stress scenarios)."},
     sm_oct_nov:{label:"Autumn soil moisture",unit:"m³/m³",short:"AUTUMN SOIL MOISTURE",digits:3,description:"Mean volumetric soil water in the upper soil layer during October–November."},
-    rain_oct_nov_mm:{label:"Rainfall · Oct–Nov",unit:"mm",short:"AUTUMN RAINFALL",digits:1,description:"Accumulated precipitation during October–November before the harvest year. This is an early-season rainfall indicator."},
-    rain_jan_mar_mm:{label:"Rainfall · Jan–Mar",unit:"mm",short:"LATE-WINTER RAINFALL",digits:1,description:"Accumulated precipitation during January–March of the harvest year. It captures rainfall later in the crop season."},
+    rain_oct_nov_mm:{label:"Rainfall, Oct–Nov",unit:"mm",short:"AUTUMN RAINFALL",digits:1,description:"Accumulated precipitation during October–November before the harvest year. This is an early-season rainfall indicator."},
+    rain_jan_mar_mm:{label:"Rainfall, Jan–Mar",unit:"mm",short:"LATE-WINTER RAINFALL",digits:1,description:"Accumulated precipitation during January–March of the harvest year. It captures rainfall later in the crop season."},
     ndvi_mean:{label:"NDVI",unit:"index",short:"NDVI",digits:3,description:"Seasonal MODIS NDVI mean for February–April. It indicates vegetation greenness, not crop production directly."},
     vci:{label:"VCI",unit:"index",short:"VEGETATION CONDITION INDEX",digits:3,description:"VCI normalizes seasonal NDVI against its historical minimum and maximum. Values closer to 1 indicate better relative vegetation condition."},
     vhi:{label:"VHI",unit:"index",short:"VEGETATION HEALTH INDEX",digits:3,description:"VHI combines VCI and temperature-condition information. Higher values indicate better vegetation health in this index."}
@@ -108,8 +108,8 @@
     }
     if(!small){
       $("mapLoader").style.display="none";
-      $("mapTitle").textContent=forecast==="temperature"?"Forecast · Warmer December":forecast==="soil"?"Forecast · Lower soil moisture":fields[key].label;
-      $("mapSubtitle").textContent=forecast? "Modelled climate-stress pattern · Scenario analysis":`Harvest year · ${year}`;
+      $("mapTitle").textContent=forecast==="temperature"?"Forecast, Warmer December":forecast==="soil"?"Forecast, Lower soil moisture":fields[key].label;
+      $("mapSubtitle").textContent=forecast? "Modelled climate-stress pattern, Scenario analysis":`Harvest year, ${year}`;
       $("legendUnit").textContent=forecast?"SCENARIO PATTERN":fields[key].unit.toUpperCase();
       $("legendLow").textContent=forecast?"LOWER RELATIVE EXPOSURE":"LOW";
       $("legendHigh").textContent=forecast?"HIGHER RELATIVE EXPOSURE":"HIGH";
@@ -121,7 +121,7 @@
     const r=govData(selectedGov,selectedYear);
     $("profileName").textContent=selectedGov;
     const feature=geo?.features.find(f=>normalize(f.properties.gouv_fr)===normalize(selectedGov));
-    $("profileRegion").textContent=(feature?regionName(feature):"REGION")+" · TUNISIA";
+    $("profileRegion").textContent=(feature?regionName(feature):"REGION")+", TUNISIA";
     $("mainMetricLabel").textContent=fields.production_1000_qt.short;
     $("mainMetricValue").textContent=fmt(val(r,"production_1000_qt"),1);
     $("mainMetricUnit").textContent="1,000 quintals";
@@ -165,7 +165,7 @@
     $("mainMetricLabel").textContent=mode==="temperature"?"SCENARIO":"SCENARIO";
     $("mainMetricValue").textContent=mode==="temperature"?"+1°C":"−0.5 SD";
     $("mainMetricUnit").textContent=mode==="temperature"?"December temperature change":"Autumn soil moisture change";
-    $("profileName").textContent="Tunisia · scenario";
+    $("profileName").textContent="Tunisia, scenario";
     $("profileRegion").textContent="MODEL-BASED STRESS PATTERN";
     $("statTemp").textContent=mode==="temperature"?"+1°C":"—";
     $("statSoil").textContent=mode==="soil"?"−0.5 SD":"—";
@@ -185,7 +185,7 @@
       const [csv, boundaries]=await Promise.all([d3.text(DATA_URL),d3.json(GEO_URL)]);
       rows=parseCSV(csv);geo=boundaries;
       initSelects();
-      $("dataStatus").textContent=`DATA READY · ${rows.length} RECORDS`;
+      $("dataStatus").textContent=`DATA READY, ${rows.length} RECORDS`;
       updateProfile();updateChart();updateMaps();
       $("yearSelect").addEventListener("change",e=>{selectedYear=+e.target.value;$("heatYear").value=selectedYear;forecastMode=null;updateProfile();updateMaps();});
       $("heatYear").addEventListener("change",e=>{drawMap("tempHeatMap","temp_dec_c",+e.target.value,true);drawMap("soilHeatMap","sm_oct_nov",+e.target.value,true);});
