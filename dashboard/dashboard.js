@@ -52,6 +52,7 @@
     vhi: "VHI combines vegetation and temperature condition indices; higher values indicate healthier vegetation."
   };
 
+  // Canonical names and aliases keep the CSV and GeoJSON naming conventions aligned.
   const aliases = new Map();
   function normalizeName(value) {
     return String(value || "")
@@ -150,15 +151,57 @@
     return candidates.find(v => typeof v === "string" && v.trim()) || "";
   }
 
+  function isValidRing(ring) {
+    if (!Array.isArray(ring) || ring.length < 4) return false;
+    return ring.every(pt =>
+      Array.isArray(pt) &&
+      pt.length >= 2 &&
+      Number.isFinite(pt[0]) &&
+      Number.isFinite(pt[1]) &&
+      Math.abs(pt[0]) <= 180 &&
+      Math.abs(pt[1]) <= 90
+    );
+  }
+
+  function isValidPolygonCoords(poly) {
+    if (!Array.isArray(poly) || !poly.length) return false;
+    return poly.every(isValidRing);
+  }
+
   function collectPolygonCoordinates(geometry, output) {
     if (!geometry) return;
     if (geometry.type === "Polygon") {
-      output.push(geometry.coordinates);
+      if (isValidPolygonCoords(geometry.coordinates)) {
+        output.push(geometry.coordinates);
+      }
     } else if (geometry.type === "MultiPolygon") {
-      output.push(...geometry.coordinates);
+      (geometry.coordinates || []).forEach(poly => {
+        if (isValidPolygonCoords(poly)) output.push(poly);
+      });
     } else if (geometry.type === "GeometryCollection") {
       (geometry.geometries || []).forEach(g => collectPolygonCoordinates(g, output));
     }
+  }
+
+  function ringArea2D(ring) {
+    let area = 0;
+    for (let i = 0, len = ring.length - 1; i < len; i++) {
+      const [x1, y1] = ring[i];
+      const [x2, y2] = ring[i + 1];
+      area += x1 * y2 - x2 * y1;
+    }
+    return area / 2;
+  }
+
+  // GeoJSON RFC 7946 requires exterior rings CCW and holes CW.
+  function ensureWinding(polygon) {
+    if (!Array.isArray(polygon) || !polygon.length) return polygon;
+    return polygon.map((ring, idx) => {
+      const area = ringArea2D(ring);
+      const shouldBeCCW = idx === 0;
+      const isCCW = area > 0;
+      return shouldBeCCW === isCCW ? ring : [...ring].reverse();
+    });
   }
 
   function groupGovernorateFeatures(collection) {
@@ -189,17 +232,28 @@
       .filter(feature => feature.geometry.coordinates.length)
       .map(feature => {
         const seen = new Set();
-        feature.geometry.coordinates = feature.geometry.coordinates.filter(polygon => {
-          const signature = JSON.stringify(polygon);
-          if (seen.has(signature)) return false;
-          seen.add(signature);
-          return true;
-        });
+        feature.geometry.coordinates = feature.geometry.coordinates
+          .map(ensureWinding)
+          .filter(polygon => {
+            const signature = JSON.stringify(polygon);
+            if (seen.has(signature)) return false;
+            seen.add(signature);
+            return true;
+          });
         return feature;
+      })
+      .filter(feature => {
+        const [[minLon, minLat], [maxLon, maxLat]] = d3.geoBounds(feature);
+        return (
+          Number.isFinite(minLon) && Number.isFinite(minLat) &&
+          Number.isFinite(maxLon) && Number.isFinite(maxLat) &&
+          minLon >= 6 && maxLon <= 13 &&
+          minLat >= 29 && maxLat <= 39
+        );
       });
 
     if (!result.length) {
-      throw new Error("No governorate polygons could be grouped from the boundary source.");
+      throw new Error("No valid Tunisia governorate polygons could be grouped from the boundary source.");
     }
     return { type: "FeatureCollection", features: result };
   }
@@ -402,6 +456,7 @@
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
         .attr("font-size", width < 520 ? 9 : 11)
+        .attr("fill", "#3f2e2b")
         .attr("pointer-events", "none")
         .attr("transform", entry => {
           const point = path.centroid(entry.feature);
