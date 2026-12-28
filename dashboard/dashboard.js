@@ -3,7 +3,8 @@
 
   const DATA_URL = "https://raw.githubusercontent.com/badIS-6/Modeling-of-Cereal-Production-and-Climate-Stress/main/model_table.csv";
 
-  const GEO_URL = "https://raw.githubusercontent.com/Alaa-Taieb/map-tunisia/main/dist/geojson/tunisia-governorates-medium.geojson";
+
+  const GEO_URL = "https://raw.githubusercontent.com/Alaa-Taieb/map-tunisia/v1.1.0/dist/geojson/tunisia-governorates-medium.geojson";
 
   const $ = id => document.getElementById(id);
 
@@ -13,24 +14,24 @@
       description: "Production is total durum-wheat output in 1,000 quintals, not yield per hectare."
     },
     temp_dec_c: {
-      label: "December temperature", unit: "°C", short: "DECEMBER MEAN TEMPERATURE", digits: 1,
+      label: "December temperature", unit: "Â°C", short: "DECEMBER MEAN TEMPERATURE", digits: 1,
       description: "Mean 2 m air temperature for December, the winter-temperature indicator used in the climate-stress scenarios."
     },
     sm_oct_nov: {
-      label: "Autumn soil moisture", unit: "m³/m³", short: "AUTUMN SOIL MOISTURE", digits: 3,
-      description: "Mean volumetric soil water in the upper soil layer during October–November."
+      label: "Autumn soil moisture", unit: "mÂ³/mÂ³", short: "AUTUMN SOIL MOISTURE", digits: 3,
+      description: "Mean volumetric soil water in the upper soil layer during Octoberâ€“November."
     },
     rain_oct_nov_mm: {
-      label: "Rainfall · Oct–Nov", unit: "mm", short: "AUTUMN RAINFALL", digits: 1,
-      description: "Accumulated precipitation during October–November before the harvest year."
+      label: "Rainfall Â· Octâ€“Nov", unit: "mm", short: "AUTUMN RAINFALL", digits: 1,
+      description: "Accumulated precipitation during Octoberâ€“November before the harvest year."
     },
     rain_jan_mar_mm: {
-      label: "Rainfall · Jan–Mar", unit: "mm", short: "LATE-WINTER RAINFALL", digits: 1,
-      description: "Accumulated precipitation during January–March of the harvest year."
+      label: "Rainfall Â· Janâ€“Mar", unit: "mm", short: "LATE-WINTER RAINFALL", digits: 1,
+      description: "Accumulated precipitation during Januaryâ€“March of the harvest year."
     },
     ndvi_mean: {
       label: "NDVI", unit: "index", short: "NDVI", digits: 3,
-      description: "Seasonal MODIS NDVI mean for February–April. It indicates vegetation greenness, not crop production directly."
+      description: "Seasonal MODIS NDVI mean for Februaryâ€“April. It indicates vegetation greenness, not crop production directly."
     },
     vci: {
       label: "VCI", unit: "index", short: "VEGETATION CONDITION INDEX", digits: 3,
@@ -44,11 +45,11 @@
 
   const metricNotes = {
     production_1000_qt: "Production is reported in 1,000 quintals; it is total production, not yield per hectare.",
-    temp_dec_c: "December mean temperature (°C), derived from ERA5-Land daily air temperature.",
-    sm_oct_nov: "October–November mean volumetric soil water in the upper soil layer.",
-    rain_oct_nov_mm: "Accumulated October–November precipitation before the harvest year.",
-    rain_jan_mar_mm: "Accumulated January–March precipitation during the harvest year.",
-    ndvi_mean: "February–April MODIS NDVI seasonal mean. Higher values generally indicate greener vegetation.",
+    temp_dec_c: "December mean temperature (Â°C), derived from ERA5-Land daily air temperature.",
+    sm_oct_nov: "Octoberâ€“November mean volumetric soil water in the upper soil layer.",
+    rain_oct_nov_mm: "Accumulated Octoberâ€“November precipitation before the harvest year.",
+    rain_jan_mar_mm: "Accumulated Januaryâ€“March precipitation during the harvest year.",
+    ndvi_mean: "Februaryâ€“April MODIS NDVI seasonal mean. Higher values generally indicate greener vegetation.",
     vci: "VCI expresses NDVI relative to the observed seasonal minimum and maximum; it is scaled from 0 to 1.",
     vhi: "VHI combines vegetation and temperature condition indices; higher values indicate healthier vegetation."
   };
@@ -65,18 +66,18 @@
   }
 
   const aliasPairs = [
-    ["Beja", ["Béja", "Beja"]],
+    ["Beja", ["BÃ©ja", "Beja"]],
     ["Ben Arous", ["Ben Arous", "BenArous"]],
-    ["Gabes", ["Gabès", "Gabes"]],
+    ["Gabes", ["GabÃ¨s", "Gabes"]],
     ["Gafsa", ["Gafsa"]],
     ["Jendouba", ["Jendouba"]],
     ["Kairouan", ["Kairouan"]],
     ["Kasserine", ["Kasserine"]],
-    ["Kebili", ["Kébili", "Kebili"]],
+    ["Kebili", ["KÃ©bili", "Kebili"]],
     ["Le Kef", ["Le Kef", "El Kef", "Kef"]],
     ["Mahdia", ["Mahdia", "El Mahdia"]],
     ["Manouba", ["Manouba", "La Manouba"]],
-    ["Medenine", ["Médenine", "Medenine"]],
+    ["Medenine", ["MÃ©denine", "Medenine"]],
     ["Monastir", ["Monastir"]],
     ["Nabeul", ["Nabeul"]],
     ["Sfax", ["Sfax"]],
@@ -100,25 +101,25 @@
 
   let rows = [];
   let governorates = [];
-  let selectedGov = "Béja";
+  let selectedGov = "BÃ©ja";
   let selectedYear = 2000;
   let mapMetric = "production_1000_qt";
   let chart = null;
   let forecastMode = null;
 
   const northGovs = new Set([
-    "Béja", "Jendouba", "Le Kef", "Siliana", "Zaghouan", "Manouba", "Nabeul", "Tunis"
+    "BÃ©ja", "Jendouba", "Le Kef", "Siliana", "Zaghouan", "Manouba", "Nabeul", "Tunis"
   ].map(normalizeName));
 
   const scenarioGovs = new Set([
-    "Béja", "Jendouba", "Le Kef", "Siliana", "Zaghouan", "Manouba", "Nabeul", "Tunis",
-    "Kairouan", "Kasserine", "Sidi Bouzid", "Sousse", "Gafsa", "Gabès", "Medenine"
+    "BÃ©ja", "Jendouba", "Le Kef", "Siliana", "Zaghouan", "Manouba", "Nabeul", "Tunis",
+    "Kairouan", "Kasserine", "Sidi Bouzid", "Sousse", "Gafsa", "GabÃ¨s", "Medenine"
   ].map(normalizeName));
 
   const val = (row, key) => row && Number.isFinite(row[key]) ? row[key] : null;
   const fmt = (number, digits = 1) =>
     number === null || number === undefined || !Number.isFinite(+number)
-      ? "—"
+      ? "â€”"
       : Number(number).toLocaleString("en-US", {
           maximumFractionDigits: digits,
           minimumFractionDigits: digits
@@ -324,14 +325,13 @@
 
     const collection = { type: "FeatureCollection", features: governorates };
     const padding = small ? 12 : 24;
-    const projection = d3.geoMercator().fitSize(
-      [Math.max(1, width - padding * 2), Math.max(1, height - padding * 2)],
+    // fitExtent computes both scale and translation. Do not overwrite its
+    // translation afterwards: doing so shifts the fitted geometry and can
+    // push parts of the map outside the SVG viewport.
+    const projection = d3.geoMercator().fitExtent(
+      [[padding, padding], [width - padding, height - padding]],
       collection
     );
-    projection.translate([
-      width / 2,
-      height / 2
-    ]);
     const path = d3.geoPath(projection);
     const entries = mapEntries(year, key);
     const scale = colorScale(key, entries);
@@ -344,6 +344,12 @@
         "gov-shape" + (!small && normalizeName(entry.name) === normalizeName(selectedGov) ? " selected" : "")
       )
       .attr("d", entry => path(entry.feature))
+      // Set boundary styling in JS so the governorate outlines remain visible
+      // even if the site's CSS does not contain a .gov-shape rule.
+      .attr("stroke", "#765c55")
+      .attr("stroke-width", small ? 0.8 : 1.15)
+      .attr("stroke-linejoin", "round")
+      .attr("vector-effect", "non-scaling-stroke")
       .attr("fill", entry => {
         if (forecast === "temperature") {
           if (entry.region === "NOT IN REGIONAL MODEL") return "#e8d8ce";
@@ -370,6 +376,14 @@
         updateChart();
         renderMap("tunisiaMap", mapMetric, selectedYear);
       });
+
+    const renderedShapes = shapes.nodes().filter(node => {
+      const d = node.getAttribute("d");
+      return d && d !== "null" && !d.includes("NaN");
+    }).length;
+    if (renderedShapes === 0) {
+      throw new Error("Governorate geometries loaded, but D3 could not project them into the map. Check the GeoJSON coordinate order and CRS.");
+    }
 
     // Exactly one label per grouped governorate. Use one centroid for the complete
     // multipart geometry, rather than placing a label on every source polygon.
@@ -414,11 +428,11 @@
     if (!small) {
       $("mapLoader").style.display = "none";
       $("mapTitle").textContent = forecast === "temperature"
-        ? "Forecast · Warmer December"
-        : forecast === "soil" ? "Forecast · Lower soil moisture" : fields[key].label;
+        ? "Forecast Â· Warmer December"
+        : forecast === "soil" ? "Forecast Â· Lower soil moisture" : fields[key].label;
       $("mapSubtitle").textContent = forecast
-        ? "Modelled climate-stress pattern · Scenario analysis"
-        : `Harvest year · ${year}`;
+        ? "Modelled climate-stress pattern Â· Scenario analysis"
+        : `Harvest year Â· ${year}`;
       $("legendUnit").textContent = forecast ? "SCENARIO PATTERN" : fields[key].unit.toUpperCase();
       $("legendLow").textContent = forecast ? "LOWER RELATIVE EXPOSURE" : "LOW";
       $("legendHigh").textContent = forecast ? "HIGHER RELATIVE EXPOSURE" : "HIGH";
@@ -440,7 +454,7 @@
     const feature = governorates.find(item =>
       normalizeName(item.properties._canonical) === normalizeName(selectedGov)
     );
-    $("profileRegion").textContent = `${feature ? featureRegion(feature) : "REGION"} · TUNISIA`;
+    $("profileRegion").textContent = `${feature ? featureRegion(feature) : "REGION"} Â· TUNISIA`;
     $("mainMetricLabel").textContent = fields.production_1000_qt.short;
     $("mainMetricValue").textContent = fmt(val(row, "production_1000_qt"), 1);
     $("mainMetricUnit").textContent = "1,000 quintals";
@@ -457,7 +471,7 @@
     $("meterVhi").style.width = `${Math.max(0, Math.min(100, (val(row, "vhi") || 0) * 100))}%`;
 
     $("insightText").textContent = row
-      ? `${selectedGov} recorded ${fmt(row.production_1000_qt, 1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(row.temp_dec_c, 1)}°C, while autumn soil moisture averaged ${fmt(row.sm_oct_nov, 3)}. These are governorate-level seasonal indicators, not causal explanations of the harvest.`
+      ? `${selectedGov} recorded ${fmt(row.production_1000_qt, 1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(row.temp_dec_c, 1)}Â°C, while autumn soil moisture averaged ${fmt(row.sm_oct_nov, 3)}. These are governorate-level seasonal indicators, not causal explanations of the harvest.`
       : "No matching governorate-year observation is available in the modelling dataset.";
   }
 
@@ -534,20 +548,20 @@
     renderMap("tunisiaMap", mapMetric, selectedYear, { forecast: mode });
 
     $("insightText").textContent = mode === "temperature"
-      ? "Scenario: +1°C in December. All three models estimate a negative production response. Two models identify a more negative response in the North than in the Center/South. Red marks the North in this regional pattern; it is not a forecast of actual future temperatures."
+      ? "Scenario: +1Â°C in December. All three models estimate a negative production response. Two models identify a more negative response in the North than in the Center/South. Red marks the North in this regional pattern; it is not a forecast of actual future temperatures."
       : "Scenario: autumn soil moisture reduced by 0.5 standard deviations. All three models estimate a negative overall production response. The evidence does not establish a consistent North versus Center/South difference, so the map uses one uniform scenario colour.";
 
     $("mainMetricLabel").textContent = "SCENARIO";
-    $("mainMetricValue").textContent = mode === "temperature" ? "+1°C" : "−0.5 SD";
+    $("mainMetricValue").textContent = mode === "temperature" ? "+1Â°C" : "âˆ’0.5 SD";
     $("mainMetricUnit").textContent = mode === "temperature"
       ? "December temperature change" : "Autumn soil moisture change";
-    $("profileName").textContent = "Tunisia · scenario";
+    $("profileName").textContent = "Tunisia Â· scenario";
     $("profileRegion").textContent = "MODEL-BASED STRESS PATTERN";
-    $("statTemp").textContent = mode === "temperature" ? "+1°C" : "—";
-    $("statSoil").textContent = mode === "soil" ? "−0.5 SD" : "—";
-    $("statRain").textContent = "—";
-    $("statVhi").textContent = "—";
-    ["vegNdvi", "vegVci", "vegVhi"].forEach(id => $(id).textContent = "—");
+    $("statTemp").textContent = mode === "temperature" ? "+1Â°C" : "â€”";
+    $("statSoil").textContent = mode === "soil" ? "âˆ’0.5 SD" : "â€”";
+    $("statRain").textContent = "â€”";
+    $("statVhi").textContent = "â€”";
+    ["vegNdvi", "vegVci", "vegVhi"].forEach(id => $(id).textContent = "â€”");
     ["meterNdvi", "meterVci", "meterVhi"].forEach(id => $(id).style.width = "0");
 
     $("chartTitle").textContent = "Scenario summary";
@@ -676,7 +690,7 @@
       initSelects();
       bindControls();
 
-      status.textContent = `DATA READY · ${rows.length} RECORDS · ${matched}/${governorates.length} MAP MATCHES`;
+      status.textContent = `DATA READY Â· ${rows.length} RECORDS Â· ${matched}/${governorates.length} MAP MATCHES`;
 
       updateProfile();
       updateChart();
@@ -691,7 +705,7 @@
       }
     } catch (error) {
       console.error("Dashboard initialization failed:", error);
-      if (status) status.textContent = `INITIALIZATION ERROR · ${error.message || error}`;
+      if (status) status.textContent = `INITIALIZATION ERROR Â· ${error.message || error}`;
       if (loader) {
         loader.style.display = "flex";
         loader.textContent = `Dashboard could not initialize: ${error.message || error}. Open the browser console for details.`;
