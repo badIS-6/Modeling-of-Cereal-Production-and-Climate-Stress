@@ -96,7 +96,7 @@
         tip.style.display="block";
         tip.style.left=Math.min(event.clientX-box.left+12,box.width-225)+"px";
         tip.style.top=Math.max(8,event.clientY-box.top-15)+"px";
-        let message=forecast ? (!inScenario(d.feature)?"Outside the 15-governorate regional inference sample.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No observation.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
+        let message=forecast ? (!inScenario(d.feature)?"No observation.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No observation.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
         tip.innerHTML=`<strong>${d.name}</strong>${message}`;
       })
       .on("mouseleave",()=>{$("mapTooltip").style.display="none";})
