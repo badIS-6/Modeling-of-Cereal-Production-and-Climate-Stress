@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#f3e8e3">
-  <title>Durum Wheat | Climate & Production Atlas</title>
+  <title>Durum Wheat | Climate & Production  map</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -16,8 +16,7 @@
   <div class="grain"></div>
   <header class="topbar">
     <a class="brand" href="#top"><span class="brand-mark">T.</span><span>FIELDNOTES <i>/ TUNISIA</i></span></a>
-    <nav><a href="#atlas">Atlas</a><a href="#models">Models</a><a href="#method">Study</a><a href="#contributors">Team</a></nav>
-    <div class="top-meta"><span class="live-dot"></span> RESEARCH DASHBOARD <span class="top-year">2000-2018</span></div>
+    <nav><a href="# map"> Map</a><a href="#models">Forecasting</a><a href="#method">Sources</a><a href="#contributors">Team</a></nav>
   </header>
 
   <main id="top">
@@ -28,7 +27,7 @@
           <span class="logo-divider"></span>
           <img src="dashboard/sdgt.png" alt="Smart SDG Tunisia logo">
         </div>
-        <div class="eyebrow"><span>AGRICULTURE × CLIMATE</span><span class="eyebrow-line"></span><span>01 / TUNISIA</span></div>
+        <div class="eyebrow"><span>Environmental Engineering Research Project</span><span class="eyebrow-line"></span><span>2026</span></div>
         <h1>Modeling of <em>Cereal <br></em>Production:</h1>
         <p class="hero-lede">Predicting durum wheat production under <strong>climate stress</strong> in Tunisia</p>
 
@@ -36,14 +35,14 @@
       <div class="hero-art" aria-label="Tunisian cereal-growing landscape">
       
         <div class="art-coordinate coord-a">36°48′N<br>10°11′E</div>
-        <div class="art-coordinate coord-b">DURUM<br>WHEAT / 01</div>
+        <div class="art-coordinate coord-b">DURUM<br>WHEAT / 001</div>
         <div class="art-cross cross-a">+</div><div class="art-cross cross-b">+</div>
       </div>
     </section>
 
-    <section class="atlas-section section-wrap" id="atlas">
+    <section class=" map-section section-wrap" id=" map">
       <div class="section-heading">
-        <div><div class="eyebrow"><span>01 - SPATIAL EXPLORER</span></div><h2>The national <em>picture.</em></h2></div>
+        <div><div class="eyebrow"><span>01 - Map</span></div><h2>The national <em>Stats</em></h2></div>
       </div>
 
       <div class="control-bar">
@@ -57,10 +56,9 @@
           <option value="ndvi_mean">NDVI</option><option value="vci">VCI</option><option value="vhi">VHI</option>
         </select></label>
         <label class="control"><span>GOVERNORATE</span><select id="govSelect" aria-label="Governorate"></select></label>
-        <div class="control-note"><span class="live-dot"></span><span id="dataStatus">LOADING RESEARCH DATA</span></div>
       </div>
 
-      <div class="atlas-grid">
+      <div class=" map-grid">
         <article class="panel map-panel">
           <div class="panel-head"><div><span class="panel-kicker">GOVERNORATE MAP</span><h3 id="mapTitle">Durum-wheat production</h3></div><span class="panel-index">MAP / 01</span></div>
           <div class="map-meta"><span id="mapSubtitle">Harvest year, 2000</span><span class="region-key"><i class="key-north"></i> NORTH <i class="key-south"></i> CENTER / SOUTH</span></div>
@@ -79,13 +77,13 @@
             <div class="stat"><span>RAINFALL</span><strong id="statRain">-</strong><small>Oct–Nov, mm</small></div>
             <div class="stat"><span>VEGETATION</span><strong id="statVhi">-</strong><small>VHI index</small></div>
           </div>
-          <div class="insight-card"><span class="insight-label">FIELD NOTE <span>↗</span></span><p id="insightText">Choose a governorate to inspect its environmental profile.</p></div>
+          <div class="insight-card"><span class="insight-label">NOTE <span>↗</span></span><p id="insightText">Choose a governorate to inspect its environmental profile.</p></div>
         </aside>
       </div>
 
       <div class="chart-grid">
         <article class="panel chart-panel">
-          <div class="panel-head chart-head"><div><span class="panel-kicker">TEMPORAL SERIES</span><h3 id="chartTitle">Production through time</h3></div>
+          <div class="panel-head chart-head"><div><span class="panel-kicker"> </span><h3 id="chartTitle">Production  </h3></div>
             <label class="mini-control"><span>VARIABLE</span><select id="chartMetric">
               <option value="production_1000_qt">Production</option><option value="temp_dec_c">December temperature</option>
               <option value="sm_oct_nov">Autumn soil moisture</option><option value="rain_oct_nov_mm">Rainfall, Oct–Nov</option>
@@ -98,7 +96,7 @@
           <div class="chart-foot"><span id="chartRange">2000-2018</span><span id="chartUnit">1,000 QUINTALS</span></div>
         </article>
         <article class="panel climate-panel">
-          <div class="panel-head"><div><span class="panel-kicker">VEGETATION CONDITION</span><h3>Seasonal signals</h3></div><span class="panel-index">MODIS / 03</span></div>
+          <div class="panel-head"><div><span class="panel-kicker">VEGETATION CONDITION</span><h3> </h3></div><span class="panel-index"> </span></div>
           <div class="veg-row"><div><span>NDVI</span><small>Vegetation greenness</small></div><strong id="vegNdvi">-</strong><div class="meter"><i id="meterNdvi"></i></div></div>
           <div class="veg-row"><div><span>VCI</span><small>Relative vegetation condition</small></div><strong id="vegVci">-</strong><div class="meter"><i id="meterVci"></i></div></div>
           <div class="veg-row"><div><span>VHI</span><small>Vegetation health index</small></div><strong id="vegVhi">-</strong><div class="meter"><i id="meterVhi"></i></div></div>
@@ -144,15 +142,14 @@
     </section>
 
     <section class="method-strip section-wrap">
-      <div><span class="panel-kicker">DATA & METHODS</span><h3>Built from <em>observations.</em></h3></div>
-      <div class="method-item"><b>01</b><span><strong>Production</strong><small>ONAGRI, Agridata</small></span></div>
+      <div><span class="panel-kicker">DATA</span><h3>Data <em>Sources</em></h3></div>
+      <div class="method-item"><b>01</b><span><strong>Production</strong><small>ONAGRI (Tunisia)</small></span></div>
       <div class="method-item"><b>02</b><span><strong>Climate</strong><small>ECMWF, ERA5-Land</small></span></div>
       <div class="method-item"><b>03</b><span><strong>Vegetation</strong><small>NASA, MODIS Terra</small></span></div>
-      <div class="method-item"><b>04</b><span><strong>Geospatial</strong><small>GEE, Governorate averages</small></span></div>
     </section>
   </main>
   <section class="contributors-section section-wrap" id="contributors">
-    <div class="contributors-heading"><div><div class="eyebrow"><span>03 - PROJECT CONTRIBUTORS</span></div><h2>Research <em>team.</em></h2></div><span class="contributors-note">MODELING OF CEREAL PRODUCTION, TUNISIA</span></div>
+    <div class="contributors-heading"><div><div class="eyebrow"><span>03 - PROJECT CONTRIBUTORS</span></div><h2>Research <em>team.</em></h2></div><span class="contributors-note"> </span></div>
     <div class="contributors-grid">
       <article class="contributor-card">
         <img class="contributor-photo" src="dashboard/c1.png" alt="Badis Zammouri">
@@ -170,7 +167,7 @@
       </article>
     </div>
   </section>
-  <footer><span>FIELDNOTES / TUNISIA</span><span>MODELLING OF CEREAL PRODUCTION & CLIMATE STRESS</span><span>2026</span></footer>
+  <footer><span> </span><span> Modeling OF CEREAL PRODUCTION & CLIMATE STRESS</span><span>© 2026</span></footer>
   <script src="dashboard/dashboard.js"></script>
 </body>
 </html>
