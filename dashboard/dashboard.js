@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const DATA_URL = "https://raw.githubusercontent.com/badIS-6/Modeling-of-Cereal-Production-and-Climate-Stress/main/Foundational data/model_table.csv";
+  const DATA_URL = "https://raw.githubusercontent.com/badIS-6/Modeling-of-Cereal-Production-and-Climate-Stress/main/model_table.csv";
 
 
   const GEO_URL = "https://raw.githubusercontent.com/riatelab/tunisie/master/data/TN-gouvernorats.geojson";
