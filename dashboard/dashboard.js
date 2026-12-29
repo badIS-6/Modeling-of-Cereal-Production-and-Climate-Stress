@@ -39,7 +39,7 @@
   const scenarioGovs = new Set(["Béja","Jendouba","Le Kef","Siliana","Zaghouan","Manouba","Nabeul","Tunis","Kairouan","Kasserine","Sidi Bouzid","Sousse","Gafsa","Gabès","Medenine"].map(normalize));
   const isNorth = f => northGovs.has(normalize(f.properties.gouv_fr||f.properties.name||f.properties.shapeName));
   const inScenario = f => scenarioGovs.has(normalize(f.properties.gouv_fr||f.properties.name||f.properties.shapeName));
-  const regionName = f => !inScenario(f)?"No data for the current year.":(isNorth(f)?"NORTH":"CENTER/SOUTH");
+  const regionName = f => !inScenario(f)?"No data for current year":(isNorth(f)?"NORTH":"CENTER/SOUTH");
   const colorScale = (key, subset) => {
     const vals=subset.map(d=>d.value).filter(v=>v!==null&&Number.isFinite(v));
     const extent=d3.extent(vals);
@@ -96,7 +96,7 @@
         tip.style.display="block";
         tip.style.left=Math.min(event.clientX-box.left+12,box.width-225)+"px";
         tip.style.top=Math.max(8,event.clientY-box.top-15)+"px";
-        let message=forecast ? (!inScenario(d.feature)?"No observation.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No observation.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
+        let message=forecast ? (!inScenario(d.feature)?"No data.":forecast==="temperature"?(isNorth(d.feature)?"North group: stronger negative production response to warmer December in the regional comparison.":"Center/South group: the estimated temperature response is less negative than in the North."):"The soil-moisture scenario shows an overall negative production response; cross-model regional heterogeneity was not consistently supported.") : d.value===null?"No data.":`${fields[key].label}: ${fmt(d.value,fields[key].digits)} ${fields[key].unit}`;
         tip.innerHTML=`<strong>${d.name}</strong>${message}`;
       })
       .on("mouseleave",()=>{$("mapTooltip").style.display="none";})
@@ -138,7 +138,7 @@
     $("meterNdvi").style.width=Math.max(0,Math.min(100,(val(r,"ndvi_mean")||0)*100))+"%";
     $("meterVci").style.width=Math.max(0,Math.min(100,(val(r,"vci")||0)*100))+"%";
     $("meterVhi").style.width=Math.max(0,Math.min(100,(val(r,"vhi")||0)*100))+"%";
-    const note=r?`${selectedGov} recorded ${fmt(r.production_1000_qt,1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(r.temp_dec_c,1)}°C, while autumn soil moisture averaged ${fmt(r.sm_oct_nov,3)}.`:"No observation.";
+    const note=r?`${selectedGov} recorded ${fmt(r.production_1000_qt,1)} thousand quintals in ${selectedYear}. December temperature was ${fmt(r.temp_dec_c,1)}°C, while autumn soil moisture averaged ${fmt(r.sm_oct_nov,3)}.`:"No data.";
     $("insightText").textContent=note;
   }
   function updateChart(){
