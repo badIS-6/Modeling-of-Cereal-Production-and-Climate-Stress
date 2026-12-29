@@ -44,14 +44,14 @@
     const vals=subset.map(d=>d.value).filter(v=>v!==null&&Number.isFinite(v));
     const extent=d3.extent(vals);
     const palettes={
-      production_1000_qt:["#eee0d5","#d5b4a3","#b17c6d","#744a45"],
-      temp_dec_c:["#eee0d5","#e1b99e","#c98972","#934e47"],
-      sm_oct_nov:["#eee0d5","#d9bca9","#b88e7c","#80544d"],
-      rain_oct_nov_mm:["#eee0d5","#d8b9aa","#b58b80","#805b57"],
-      rain_jan_mar_mm:["#eee0d5","#d8b9aa","#b58b80","#805b57"],
-      ndvi_mean:["#eee0d5","#d8b9aa","#b58b80","#805b57"],
-      vci:["#eee0d5","#d9bba4","#b98773","#80514b"],
-      vhi:["#eee0d5","#d9bba4","#b98773","#80514b"]
+      production_1000_qt: ["#eee0d5", "#d5b4a3", "#b17c6d", "#744a45"],
+      temp_dec_c: ["#fff0e8", "#f5b49b", "#e66b55", "#a92727"],
+      sm_oct_nov: ["#edf5fa", "#b6d5e8", "#619fc8", "#205b91"],
+      rain_oct_nov_mm: ["#edf5fa", "#b6d5e8", "#619fc8", "#205b91"],
+      rain_jan_mar_mm: ["#edf5fa", "#b6d5e8", "#619fc8", "#205b91"],
+      ndvi_mean: ["#edf5e9", "#b9d6a8", "#70a96b", "#28643d"],
+      vci: ["#edf5e9", "#b9d6a8", "#70a96b", "#28643d"],
+      vhi: ["#edf5e9", "#b9d6a8", "#70a96b", "#28643d"]
     };
     const colors=palettes[key]||palettes.production_1000_qt;
     const min = extent[0] ?? 0;
