@@ -68,6 +68,12 @@ This project demonstrates practical work across several technical and scientific
 - **Statistical Inference:** Model-based assessment, resampling techniques and geographical robustness analysis.
 - **Research Engineering:** Workflow design, computational reproducibility and integration of multidisciplinary methods.
 
+## 8. Dashboard
+
+Link: https://badis-6.github.io/Modeling-of-Cereal-Production-and-Climate-Stress/
+
+<img width="1358" height="828" alt="image" src="https://github.com/user-attachments/assets/a2a71ecb-4d92-461c-bc68-355591c67952" />
+
 
 ## Intellectual Property and Attribution
 **Authored by:** 
