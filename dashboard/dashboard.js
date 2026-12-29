@@ -39,7 +39,7 @@
   const scenarioGovs = new Set(["Béja","Jendouba","Le Kef","Siliana","Zaghouan","Manouba","Nabeul","Tunis","Kairouan","Kasserine","Sidi Bouzid","Sousse","Gafsa","Gabès","Medenine"].map(normalize));
   const isNorth = f => northGovs.has(normalize(f.properties.gouv_fr||f.properties.name||f.properties.shapeName));
   const inScenario = f => scenarioGovs.has(normalize(f.properties.gouv_fr||f.properties.name||f.properties.shapeName));
-  const regionName = f => !inScenario(f)?"NOT IN REGIONAL MODEL":(isNorth(f)?"NORTH":"CENTER / SOUTH");
+  const regionName = f => !inScenario(f)?"No data for the current year.":(isNorth(f)?"NORTH":"CENTER/SOUTH");
   const colorScale = (key, subset) => {
     const vals=subset.map(d=>d.value).filter(v=>v!==null&&Number.isFinite(v));
     const extent=d3.extent(vals);
