@@ -40,7 +40,7 @@
 
     <section class="atlas-section section-wrap" id="atlas">
       <div class="section-heading">
-        <div><div class="eyebrow"><span>01 - Map</span></div><h2>The national <em>Stats</em></h2></div>
+        <div><div class="eyebrow"><span> </span></div><h2>The national <em>Stats</em></h2></div>
       </div>
 
       <div class="control-bar">
@@ -54,16 +54,16 @@
           <option value="ndvi_mean">NDVI</option><option value="vci">VCI</option><option value="vhi">VHI</option>
         </select></label>
         <label class="control"><span>GOVERNORATE</span><select id="govSelect" aria-label="Governorate"></select></label>
-        <div class="control-note"><span class="live-dot"></span><span id="dataStatus">LOADING RESEARCH DATA</span></div>
+        <div class="control-note"><span id="dataStatus">LOADING RESEARCH DATA</span></div>
       </div>
 
       <div class="atlas-grid">
         <article class="panel map-panel">
-          <div class="panel-head"><div><span class="panel-kicker">GOVERNORATE MAP</span><h3 id="mapTitle">Durum-wheat production</h3></div><span class="panel-index">MAP / 01</span></div>
-          <div class="map-meta"><span id="mapSubtitle">Harvest year, 2000</span><span class="region-key"><i class="key-north"></i> NORTH <i class="key-south"></i> CENTER / SOUTH</span></div>
-          <div class="map-stage"><svg id="tunisiaMap" role="img" aria-label="Interactive map of Tunisia governorates"></svg><div class="map-tooltip" id="mapTooltip"></div><div class="map-loader" id="mapLoader">Loading governorate boundaries…</div></div>
+          <div class="panel-head"><div><span class="panel-kicker"> </span><h3 id="mapTitle">Durum-wheat production</h3></div><span class="panel-index"> </span></div>
+          <div class="map-meta"><span id="mapSubtitle">Harvest year, 2000</span><span class="region-key"><i class="key-north"></i> NORTH <i class="key-south"></i> CENTER/SOUTH</span></div>
+          <div class="map-stage"><svg id="tunisiaMap" role="img" aria-label="Interactive map of Tunisia governorates"></svg><div class="map-tooltip" id="mapTooltip"></div><div class="map-loader" id="mapLoader"> </div></div>
           <div class="map-legend"><span id="legendLow">LOW</span><div class="legend-gradient"></div><span id="legendHigh">HIGH</span><span class="legend-unit" id="legendUnit"></span></div>
-          <div class="map-foot"><span>BOUNDARIES: GOVERNORATE LEVEL</span><span>SELECT A SHAPE TO INSPECT</span></div>
+          <div class="map-foot"><span> </span><span>SELECT A SHAPE TO INSPECT</span></div>
         </article>
 
         <aside class="panel detail-panel">
@@ -117,7 +117,7 @@
     <section class="models-section" id="models">
       <div class="section-wrap">
         <div class="section-heading">
-          <div><div class="eyebrow"><span>02 - MODEL PERFORMANCE</span></div><h2>Finding the <em>signal.</em></h2></div>
+          <div><div class="eyebrow"><span> </span></div><h2>Finding the <em>signal.</em></h2></div>
           <p>Three candidate approaches were evaluated against the same chronological test observations from 2013 to 2018.</p>
         </div>
         <div class="model-intro"><span class="big-number">03</span><p><strong>Models ranked by out-of-sample fit.</strong><br>Ranking uses the mean rank across R², RMSE and MAE. Higher R² and lower error values indicate stronger predictive performance.</p><span class="model-sample">N = 89<br>TEST OBSERVATIONS</span></div>
@@ -130,10 +130,10 @@
         <div class="model-footnote">R² = test-set coefficient of determination, RMSE and MAE in 1,000 quintals, Unclipped predictions, Common test observations.</div>
 
         <div class="simulation-block" id="method">
-          <div class="simulation-copy"><div class="eyebrow"><span>03 - CLIMATE SCENARIOS</span></div><h2>Stress-test<br><em>the harvest.</em></h2><p>Each fitted model was evaluated under controlled changes to December temperature and autumn soil moisture. The values below summarize changes in predicted production, not observed losses or weather forecasts.</p></div>
+          <div class="simulation-copy"><div class="eyebrow"><span>CLIMATE SCENARIOS</span></div><h2>Stress-test<br><em>the harvest.</em></h2><p>Each fitted model was evaluated under controlled changes to December temperature and autumn soil moisture. The values below summarize changes in predicted production, not observed losses or weather forecasts.</p></div>
           <div class="scenario-cards">
-            <div class="scenario-card"><span>SCENARIO A / +1°C</span><strong>Warmer December</strong><div class="scenario-values"><b>−1.23% to −4.47%</b><small>Mean production change across model estimates</small></div><p>All three models estimate a negative overall production response. The temperature effect is more negative in the North in the regional comparison.</p></div>
-            <div class="scenario-card"><span>SCENARIO B / −0.5 SD</span><strong>Lower autumn soil moisture</strong><div class="scenario-values"><b>−0.38% to −3.69%</b><small>Mean production change across model estimates</small></div><p>All three models estimate a negative overall response. Regional heterogeneity was not consistently supported across models.</p></div>
+            <div class="scenario-card"><span>SCENARIO A: +1°C</span><strong>Warmer December</strong><div class="scenario-values"><b>−1.23% to −4.47%</b><small>Mean production change across model estimates</small></div><p>All three models estimate a negative overall production response. The temperature effect is more negative in the North in the regional comparison.</p></div>
+            <div class="scenario-card"><span>SCENARIO B: −0.5 SD</span><strong>Lower autumn soil moisture</strong><div class="scenario-values"><b>−0.38% to −3.69%</b><small>Mean production change across model estimates</small></div><p>All three models estimate a negative overall response. Regional heterogeneity was not consistently supported across models.</p></div>
           </div>
         </div>
         <div class="forecast-cta"><div><span class="panel-kicker">EXPLORE THE SCENARIO PATTERNS</span><strong>Return to the map with the modelled stress signal.</strong></div><div class="forecast-actions"><button id="forecastTempBtn">Forecast winter temperature <span>↗</span></button><button id="forecastSoilBtn" class="secondary">Forecast soil moisture <span>↗</span></button></div></div>
@@ -148,7 +148,7 @@
     </section>
   </main>
   <section class="contributors-section section-wrap" id="contributors">
-    <div class="contributors-heading"><div><div class="eyebrow"><span>03 - PROJECT CONTRIBUTORS</span></div><h2>Research <em>team.</em></h2></div><span class="contributors-note"> </span></div>
+    <div class="contributors-heading"><div><div class="eyebrow"><span>PROJECT CONTRIBUTORS</span></div><h2>Research <em>team.</em></h2></div><span class="contributors-note"> </span></div>
     <div class="contributors-grid">
       <article class="contributor-card">
         <img class="contributor-photo" src="dashboard/c1.png" alt="Badis Zammouri">
