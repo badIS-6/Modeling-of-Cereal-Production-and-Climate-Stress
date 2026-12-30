@@ -4,24 +4,24 @@
   const GEO_URL = "dashboard/geoBoundaries-TUN-ADM1_simplified.geojson";
   const $ = id => document.getElementById(id);
   const fields = {
-    production_1000_qt:{label:"Production",unit:"1,000 quintals",short:"TOTAL PRODUCTION",digits:1,description:"Production is total durum-wheat output in 1,000 quintals, not yield per hectare."},
-    temp_dec_c:{label:"December temperature",unit:"°C",short:"DECEMBER MEAN TEMPERATURE",digits:1,description:"Mean 2 m air temperature for December (the winter temperature indicator used in the climate-stress scenarios)."},
+    production_1000_qt:{label:"Production",unit:"1,000 quintals",short:"TOTAL PRODUCTION",digits:1,description:"Production is total durum-wheat output in 1,000 quintals."},
+    temp_dec_c:{label:"December temperature",unit:"°C",short:"DECEMBER MEAN TEMPERATURE",digits:1,description:"Mean 2 m air temperature for December."},
     sm_oct_nov:{label:"Autumn soil moisture",unit:"m³/m³",short:"AUTUMN SOIL MOISTURE",digits:3,description:"Mean volumetric soil water in the upper soil layer during October–November."},
     rain_oct_nov_mm:{label:"Rainfall, Oct–Nov",unit:"mm",short:"AUTUMN RAINFALL",digits:1,description:"Accumulated precipitation during October–November before the harvest year. This is an early-season rainfall indicator."},
     rain_jan_mar_mm:{label:"Rainfall, Jan–Mar",unit:"mm",short:"LATE-WINTER RAINFALL",digits:1,description:"Accumulated precipitation during January–March of the harvest year. It captures rainfall later in the crop season."},
-    ndvi_mean:{label:"NDVI",unit:"index",short:"NDVI",digits:3,description:"Seasonal MODIS NDVI mean for February–April. It indicates vegetation greenness, not crop production directly."},
+    ndvi_mean:{label:"NDVI",unit:"index",short:"NDVI",digits:3,description:"Seasonal NDVI mean for February–April indicates vegetation greenness."},
     vci:{label:"VCI",unit:"index",short:"VEGETATION CONDITION INDEX",digits:3,description:"VCI normalizes seasonal NDVI against its historical minimum and maximum. Values closer to 1 indicate better relative vegetation condition."},
-    vhi:{label:"VHI",unit:"index",short:"VEGETATION HEALTH INDEX",digits:3,description:"VHI combines VCI and temperature-condition information. Higher values indicate better vegetation health in this index."}
+    vhi:{label:"VHI",unit:"index",short:"VEGETATION HEALTH INDEX",digits:3,description:"VHI combines VCI and temperature-condition information. Higher values indicate better vegetation health."}
   };
   const metrics = {
-    production_1000_qt:"Production is reported in 1,000 quintals; it is total production, not yield per hectare.",
-    temp_dec_c:"December mean temperature (°C), derived from ERA5-Land daily air temperature.",
-    sm_oct_nov:"October–November mean volumetric soil water in the upper soil layer.",
-    rain_oct_nov_mm:"Accumulated October–November precipitation before the harvest year.",
-    rain_jan_mar_mm:"Accumulated January–March precipitation during the harvest year.",
-    ndvi_mean:"February–April MODIS NDVI seasonal mean. Higher values generally indicate greener vegetation.",
-    vci:"VCI expresses NDVI relative to the observed seasonal minimum and maximum; it is scaled from 0 to 1.",
-    vhi:"VHI combines vegetation and temperature condition indices; higher values indicate healthier vegetation."
+    production_1000_qt:" ",
+    temp_dec_c:" ",
+    sm_oct_nov:" ",
+    rain_oct_nov_mm:" ",
+    rain_jan_mar_mm:" ",
+    ndvi_mean:" ",
+    vci:" ",
+    vhi:" "
   };
   let rows=[], geo=null, selectedGov="Béja", selectedYear=2000, mapMetric="production_1000_qt", chart=null, mapProjection=null, mapPath=null, forecastMode=null;
   const normalize = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/^le\s+/,"").replace(/[^a-z0-9]/g,"");
