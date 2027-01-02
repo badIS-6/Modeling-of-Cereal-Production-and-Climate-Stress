@@ -38,7 +38,7 @@ The dataset covers all 24 governorates of Tunisia from 1980 to 2018, although no
 | Vegetation indicators | NASA MODIS/Terra |
 | Geospatial processing | Google Earth Engine and GIS tools |
 
-## 5. Technical Workflow
+## 5. Workflow
 
 The project follows a structured analytical pipeline:
 
@@ -47,7 +47,7 @@ The project follows a structured analytical pipeline:
 3. **Geospatial processing:** Work with administrative boundaries and aggregate environmental information at governorate level.
 4. **Feature engineering:** Construct relevant temporal, climatic and environmental variables.
 5. **Exploratory analysis:** Examine distributions, correlations, temporal patterns and geographical variability.
-6. **Predictive modelling:** Develop and compare statistical and machine-learning approaches.
+6. **Predictive modeling:** Develop and compare statistical and machine-learning approaches.
 7. **Model evaluation:** Apply chronological validation and quantitative performance metrics.
 8. **Inference:** Examine the consistency of model-based estimates across geographical units and alternative evaluation procedures.
 
@@ -63,7 +63,7 @@ This project demonstrates practical work across several **technical** and **scie
 - **Programming and Statistical Computing:** R | Python | JS | VBA | HTML | CSS
 - **Machine Learning:** Predictive modeling | Model comparison | Validation | Performance evaluation | Inference
 - **Geospatial Skills:** GIS | Google Earth Engine | Spatial pattern mapping | Web mapping
-- **Plant Ecophysiology and Environmental Engineering:** Climate stress | Crop development | Sustainable agriculture | Ecophysiology
+- **Environmental Engineering:** Climate stress | Crop development | Sustainable agriculture | Plant Ecophysiology
 - **Research:** Workflow design Literature review | Meta-analysis | Reproducibility | Presentation | Technical writing
 
 ## 8. Dashboard
