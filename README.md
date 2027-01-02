@@ -25,7 +25,7 @@ The main objectives are to:
 <img width="523" height="659" alt="image" src="https://github.com/user-attachments/assets/ba5c6015-2aa8-4d44-a8f4-07818569619d" />
 
 Cereal cultivation, including durum-wheat, is an important part of the Tunisia's agricultural sector and is particularly concentrated in the northern and central regions.  
-The production records are from the National Observatory of Agriculture (ONAGRI) open dataset [1], where the target variable is production_1000_qt, representing total durum-wheat production in units of 1,000 quintals. One unit equals therefore equals 1,000 quintals or 100,000 kg (10⁵ kg). It represents total production, not yield per hectare. 
+The production records are from the National Observatory of Agriculture (ONAGRI) open dataset, where the target variable is `production_1000_qt`, representing total durum-wheat production in units of 1,000 quintals. One unit equals therefore equals 1000 quintals (10⁵ kg). It represents total production, not yield per hectare. 
 The dataset covers all 24 governorates of Tunisia from 1980 to 2018, although not all regions are fully covered across all years. The analysis focuses on annual durum-wheat production at governorate level.
 
 ## 4. Data Sources
@@ -57,16 +57,14 @@ The project follows a structured analytical pipeline:
 
 ## 7. Technical Skills and Research Areas
 
-This project demonstrates practical work across several technical and scientific domains:
+This project demonstrates practical work across several **technical** and **scientific domains**:
 
-- **Data Engineering** Multi-source data integration, preprocessing, feature construction and structured data management.
-- **Programming and Statistical Computing:** R, Python, JS, VBA, and statistical analysis.
-- **Machine Learning:** Predictive modelling, model comparison, validation and performance evaluation.
-- **Geospatial Analysis:** GIS, GEE, administrative-boundary processing and spatial aggregation.
-- **Remote Sensing:** Satellite-derived vegetation indicators and environmental monitoring.
-- **Plant Ecophysiology and Environmental Engineering:** Interpretation of the climate stress, crop development and environmental volatility.
-- **Statistical Inference:** Model-based assessment, resampling techniques and geographical robustness analysis.
-- **Research Engineering:** Workflow design, computational reproducibility and integration of multidisciplinary methods.
+- **Data Engineering** Multi-source data integration | Preprocessing | Statistical analysis | Feature construction | Data management
+- **Programming and Statistical Computing:** R | Python | JS | VBA | HTML | CSS
+- **Machine Learning:** Predictive modeling | Model comparison | Validation | Performance evaluation | Inference
+- **Geospatial Skills:** GIS | Google Earth Engine | Spatial pattern mapping | Web mapping
+- **Plant Ecophysiology and Environmental Engineering:** Climate stress | Crop development | Sustainable agriculture | Ecophysiology
+- **Research:** Workflow design Literature review | Meta-analysis | Reproducibility | Presentation | Technical writing
 
 ## 8. Dashboard
 
